@@ -9,7 +9,7 @@ import numpy as np
 from PIL import Image
 
 from mnist.dataset import mnist
-from mnist.demos.code import function_lines, illustration
+from mnist.demos.code import core_lines, illustration
 from mnist.demos.hog import observe
 from mnist.paths import DEMOS, MEDIA, RESULTS, ROOT
 
@@ -75,9 +75,15 @@ class InferenceReplay(unittest.TestCase):
         self.assertEqual((MEDIA / "classifier.svg").read_text(), illustration())
         english = (ROOT / "README.md").read_text()
         chinese = (ROOT / "README.zh-CN.md").read_text()
-        self.assertEqual(function_lines(english), function_lines(chinese))
+        lines = core_lines(english)
+        self.assertEqual(lines, core_lines(chinese))
+        self.assertEqual([line.split()[0] for line in lines], ["features", "weights", "return"])
         for doc in (english, chinese):
             self.assertIn("demos/media/classifier.svg", doc)
+            self.assertEqual(doc.count("<details>"), doc.count("</details>"))
+            self.assertNotIn(
+                "def f(X):", "".join(part.split("<details>")[0] for part in doc.split("</details>"))
+            )
             self.assertNotIn(r"\operatorname", doc)
             self.assertIn(r"\arg\max", doc)
 

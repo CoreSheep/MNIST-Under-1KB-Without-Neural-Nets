@@ -1,20 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="936" height="544" viewBox="0 0 936 544">
-  <title>MNIST HOG classifier in Python</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="872" height="164" viewBox="0 0 872 164">
+  <title>Three lines from the MNIST HOG classifier</title>
   <rect width="100%" height="100%" rx="22" fill="#fff"/>
-  <rect x="83" y="479" width="836" height="40" rx="8" fill="#f3efff"/>
+  <rect x="16" y="99" width="840" height="40" rx="8" fill="#f3efff"/>
   <g xml:space="preserve" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="26" fill="#19191d">
-  <text x="36" y="52"><tspan fill="#7334a4">def</tspan> f(X)<tspan fill="#5942a1">:</tspan></text>
-  <text x="98" y="90">a <tspan fill="#5942a1">=</tspan> np.c_[<tspan fill="#5942a1">-</tspan><tspan fill="#5942a1">13.5</tspan><tspan fill="#5942a1">:</tspan><tspan fill="#5942a1">14</tspan>]</text>
-  <text x="98" y="128">s <tspan fill="#5942a1">=</tspan> <tspan fill="#5942a1">.75</tspan> <tspan fill="#5942a1">*</tspan> (a.T<tspan fill="#5942a1">*</tspan>a<tspan fill="#5942a1">*</tspan>X).sum() <tspan fill="#5942a1">/</tspan> (<tspan fill="#5942a1">1</tspan> <tspan fill="#5942a1">+</tspan> (a<tspan fill="#5942a1">*</tspan>a<tspan fill="#5942a1">*</tspan>X).sum())</text>
-  <text x="98" y="166">matrix <tspan fill="#5942a1">=</tspan> [[<tspan fill="#5942a1">1</tspan>, <tspan fill="#5942a1">0</tspan>, <tspan fill="#5942a1">0</tspan>], [s, <tspan fill="#5942a1">1</tspan>, <tspan fill="#5942a1">-</tspan><tspan fill="#5942a1">13.5</tspan><tspan fill="#5942a1">*</tspan>s]]</text>
-  <text x="98" y="204">image <tspan fill="#5942a1">=</tspan> affine_transform(X<tspan fill="#5942a1">*</tspan><tspan fill="#5942a1">1.</tspan>, matrix, order<tspan fill="#5942a1">=</tspan><tspan fill="#5942a1">1</tspan>)</text>
-  <text x="98" y="242">gy, gx <tspan fill="#5942a1">=</tspan> np.gradient(image)</text>
-  <text x="98" y="280">D <tspan fill="#5942a1">=</tspan> np.exp(<tspan fill="#5942a1">.25j</tspan><tspan fill="#5942a1">*</tspan>np.pi<tspan fill="#5942a1">*</tspan>np.c_[<tspan fill="#5942a1">:</tspan><tspan fill="#5942a1">8</tspan>])[<tspan fill="#5942a1">:</tspan>, <tspan fill="#5942a1">:</tspan>, <tspan fill="#7334a4">None</tspan>]</text>
-  <text x="98" y="318">R <tspan fill="#5942a1">=</tspan> np.exp(<tspan fill="#5942a1">-</tspan>((a.T <tspan fill="#5942a1">-</tspan> np.c_[<tspan fill="#5942a1">-</tspan><tspan fill="#5942a1">9.5</tspan><tspan fill="#5942a1">:</tspan><tspan fill="#5942a1">10</tspan><tspan fill="#5942a1">:</tspan><tspan fill="#5942a1">3.8</tspan>]) <tspan fill="#5942a1">/</tspan> <tspan fill="#5942a1">2.7</tspan>)<tspan fill="#5942a1">**</tspan><tspan fill="#5942a1">2</tspan>)</text>
-  <text x="98" y="356">H <tspan fill="#5942a1">=</tspan> R <tspan fill="#5942a1">@</tspan> ((gx <tspan fill="#5942a1">+</tspan> <tspan fill="#5942a1">1j</tspan><tspan fill="#5942a1">*</tspan>gy) <tspan fill="#5942a1">*</tspan> D).real.clip(<tspan fill="#5942a1">0</tspan>)<tspan fill="#5942a1">**</tspan><tspan fill="#5942a1">3</tspan> <tspan fill="#5942a1">@</tspan> R.T</text>
-  <text x="98" y="394">features <tspan fill="#5942a1">=</tspan> np.sqrt(H <tspan fill="#5942a1">/</tspan> (H.sum(<tspan fill="#5942a1">0</tspan>) <tspan fill="#5942a1">+</tspan> <tspan fill="#5942a1">1e-4</tspan>))</text>
-  <text x="98" y="432">b <tspan fill="#5942a1">=</tspan> np.frombuffer(packed, <tspan fill="#c32f67">&quot;u1&quot;</tspan>)</text>
-  <text x="98" y="470">weights <tspan fill="#5942a1">=</tspan> (b <tspan fill="#5942a1">//</tspan> <tspan fill="#5942a1">3</tspan><tspan fill="#5942a1">**</tspan>np.c_[<tspan fill="#5942a1">:</tspan><tspan fill="#5942a1">5</tspan>] <tspan fill="#5942a1">%</tspan> <tspan fill="#5942a1">3</tspan>).reshape(<tspan fill="#5942a1">10</tspan>, <tspan fill="#5942a1">288</tspan>)</text>
-  <text x="98" y="508"><tspan fill="#7334a4">return</tspan> int(np.argmax(weights <tspan fill="#5942a1">@</tspan> features.ravel()))</text>
+  <text x="36" y="52">features <tspan fill="#5942a1">=</tspan> np.sqrt(H <tspan fill="#5942a1">/</tspan> (H.sum(<tspan fill="#5942a1">0</tspan>) <tspan fill="#5942a1">+</tspan> <tspan fill="#5942a1">1e-4</tspan>))</text>
+  <text x="36" y="90">weights <tspan fill="#5942a1">=</tspan> (b <tspan fill="#5942a1">//</tspan> <tspan fill="#5942a1">3</tspan><tspan fill="#5942a1">**</tspan>np.c_[<tspan fill="#5942a1">:</tspan><tspan fill="#5942a1">5</tspan>] <tspan fill="#5942a1">%</tspan> <tspan fill="#5942a1">3</tspan>).reshape(<tspan fill="#5942a1">10</tspan>, <tspan fill="#5942a1">288</tspan>)</text>
+  <text x="36" y="128"><tspan fill="#7334a4">return</tspan> int(np.argmax(weights <tspan fill="#5942a1">@</tspan> features.ravel()))</text>
   </g>
 </svg>

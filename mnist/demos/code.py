@@ -8,13 +8,10 @@ import tokenize
 from mnist.paths import MEDIA, ROOT
 
 
-def function_lines(readme):
-    block = readme.split("def f(X):", 1)[1].split("\npacked = ", 1)[0]
-    return [
-        line
-        for line in ("def f(X):" + block).splitlines()
-        if line.strip() and not line.lstrip().startswith("#")
-    ]
+def core_lines(readme):
+    """Extract the final three expressions from the complete example."""
+    body = readme.split("def f(X):", 1)[1].split("\npacked = ", 1)[0]
+    return [line.strip() for line in body.rstrip().splitlines()[-3:]]
 
 
 def highlight(line):
@@ -38,17 +35,17 @@ def highlight(line):
 
 
 def illustration():
-    lines = function_lines((ROOT / "README.md").read_text())
+    lines = core_lines((ROOT / "README.md").read_text())
     width = max(map(len, lines)) * 16 + 72
     height = len(lines) * 38 + 50
     rows = "\n".join(
-        f'  <text x="{36 if i == 0 else 98}" y="{52 + i * 38}">{highlight(line.lstrip())}</text>'
+        f'  <text x="36" y="{52 + i * 38}">{highlight(line)}</text>'
         for i, line in enumerate(lines)
     )
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">
-  <title>MNIST HOG classifier in Python</title>
+  <title>Three lines from the MNIST HOG classifier</title>
   <rect width="100%" height="100%" rx="22" fill="#fff"/>
-  <rect x="83" y="{height - 65}" width="{width - 100}" height="40" rx="8" fill="#f3efff"/>
+  <rect x="16" y="{height - 65}" width="{width - 32}" height="40" rx="8" fill="#f3efff"/>
   <g xml:space="preserve" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="26" fill="#19191d">
 {rows}
   </g>

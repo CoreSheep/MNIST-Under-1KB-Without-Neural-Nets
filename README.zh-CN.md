@@ -6,9 +6,9 @@
 >
 > **不用神经网络，不用反向传播，不用梯度下降。**
 
-[![核心函数 f(X) 的 Python 源码。计算方向梯度，汇总 288 个特征，解码权重并返回得分最高的数字。](demos/media/classifier.svg)](#完整的-fx-函数)
+[![三行核心计算。归一化特征、解码权重、返回得分最高的数字。](demos/media/classifier.svg)](#完整的-fx-函数)
 
-[复制完整函数和权重](#完整的-fx-函数) · [查看 979 字节原文件](models/mnist980_hog.py)
+[完整函数与权重](#完整的-fx-函数) · [979 字节原文件](models/mnist980_hog.py)
 
 **灵感来源** · 这个项目受 Jiayi Weng 的博客原文 [《Beating Neural Nets with Code》](https://trinkle23897.github.io/beating-neural-nets/) 启发。沿着文章里直接写代码解决分类问题的思路，我们给 MNIST 加了一个限制，推理代码和学到的权重加起来要装进 1,000 字节。[原文 BibTeX](docs/references.bib)
 
@@ -71,6 +71,9 @@ return int(np.argmax(weights @ features.ravel()))
 
 ## 完整的 `f(X)` 函数
 
+<details>
+<summary>展开可运行的 Python 代码和全部 2,880 个权重</summary>
+
 安装 NumPy 和 SciPy 后，把下面整段代码复制到 Python 文件或 Notebook 即可运行。代码里包含全部 2,880 个权重。输入是 **28 × 28 的 NumPy uint8 数组**，黑底亮字，灰度范围 0–255。返回值是 0 到 9 的 Python 整数。
 
 [979 字节原文件](models/mnist980_hog.py)用 Latin-1 字符保存权重，其中包含不可见字符。为了方便从 GitHub 复制，下面用 Base64 表示同一组权重，把压缩权重放在函数下方的 `packed` 里，因此展示代码更长。
@@ -94,10 +97,9 @@ def f(X):
     D = np.exp(.25j*np.pi*np.c_[:8])[:, :, None]
     R = np.exp(-((a.T - np.c_[-9.5:10:3.8]) / 2.7)**2)
     H = R @ ((gx + 1j*gy) * D).real.clip(0)**3 @ R.T
-    features = np.sqrt(H / (H.sum(0) + 1e-4))
-
-    # 每字节解出五个三进制数位，再给十个数字打分。
     b = np.frombuffer(packed, "u1")
+
+    features = np.sqrt(H / (H.sum(0) + 1e-4))
     weights = (b // 3**np.c_[:5] % 3).reshape(10, 288)
     return int(np.argmax(weights @ features.ravel()))
 
@@ -117,6 +119,8 @@ packed = b64decode(
     "oNOTkxM4mIJg/16RennTg4B6eXnFWILQyF5gWcJucR/Bc17ck15WXlWccNPvgnx2"
 )
 ```
+
+</details>
 
 <details>
 <summary>查看原版紧凑函数，权重中的特殊字节用转义符显示</summary>

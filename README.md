@@ -4,9 +4,9 @@
 
 > **No neural networks. No backpropagation. No gradient descent.**
 
-[![Python source of f(X). Compute edge responses, pool 288 features, unpack the weights and return the highest-scoring digit.](demos/media/classifier.svg)](#the-complete-fx)
+[![Three lines from f(X) normalize features, unpack weights and pick the highest-scoring digit.](demos/media/classifier.svg)](#the-complete-fx)
 
-[Copy the function and weights](#the-complete-fx) · [View the original 979-byte file](models/mnist980_hog.py)
+[Full function and weights](#the-complete-fx) · [Original 979-byte file](models/mnist980_hog.py)
 
 **Inspiration** · Jiayi Weng’s [*Beating Neural Nets with Code*](https://trinkle23897.github.io/beating-neural-nets/) (2026) asks “why not just write code to solve the problem?” This project tries that idea on MNIST with one extra constraint. The code **and** learned weights have to fit in 1,000 bytes. [BibTeX](docs/references.bib)
 
@@ -69,6 +69,9 @@ For image **#0007**, the highest score is **87.44** for digit **9**. The runner-
 
 ## The complete `f(X)`
 
+<details>
+<summary>Show the runnable Python code and all 2,880 weights</summary>
+
 Copy this whole block into a Python file or notebook with NumPy and SciPy installed. It includes all 2,880 weights. Pass a **28 × 28 NumPy uint8 array** with bright strokes on a dark background (0–255). The result is a Python `int` from 0 to 9.
 
 The [979-byte file](models/mnist980_hog.py) stores its weights as raw Latin-1 characters. This version puts the bytes in `packed` below the function and uses Base64 so they survive copying from GitHub. The extra formatting and Base64 make this snippet longer.
@@ -92,10 +95,9 @@ def f(X):
     D = np.exp(.25j*np.pi*np.c_[:8])[:, :, None]
     R = np.exp(-((a.T - np.c_[-9.5:10:3.8]) / 2.7)**2)
     H = R @ ((gx + 1j*gy) * D).real.clip(0)**3 @ R.T
-    features = np.sqrt(H / (H.sum(0) + 1e-4))
-
-    # Unpack five base-3 digits per byte and score all ten classes.
     b = np.frombuffer(packed, "u1")
+
+    features = np.sqrt(H / (H.sum(0) + 1e-4))
     weights = (b // 3**np.c_[:5] % 3).reshape(10, 288)
     return int(np.argmax(weights @ features.ravel()))
 
@@ -115,6 +117,8 @@ packed = b64decode(
     "oNOTkxM4mIJg/16RennTg4B6eXnFWILQyF5gWcJucR/Bc17ck15WXlWccNPvgnx2"
 )
 ```
+
+</details>
 
 <details>
 <summary>See the original compact function with escaped weight bytes</summary>
