@@ -1,39 +1,46 @@
-// The canvas, the GIF and the video all use this renderer and the same recorded tensors.
+// The offline player and the exported media draw the same measured values.
 const $ = (id) => document.getElementById(id);
 const canvas = $("stage"),
   ctx = canvas.getContext("2d");
 const W = 1200,
-  H = 650,
+  H = 675,
   M = trace.model;
-const bg = "#09151f",
-  panel = "#102635",
-  line = "#29404c",
-  ink = "#f2f7f4",
-  soft = "#a0bac4";
-const mint = "#63efbf",
-  orange = "#ffc173",
-  blue = "#7cb5ef",
-  coral = "#ff987c";
-const starts = [0, 3.8, 8, 13.2, 19.8, 24, 30],
+const starts = [0, 4.2, 9.5, 14, 18.75, 23, 30],
   total = starts.at(-1);
-let zh = (new URLSearchParams(location.search).get("lang") || navigator.language).startsWith("zh");
-/*SCENES*/
-let sample = firstSample,
-  time = 0,
-  playing = false,
-  speed = 1,
-  last = 0,
-  current = -1;
+const params = new URLSearchParams(location.search);
+let zh = (params.get("lang") || navigator.language).startsWith("zh");
 const t = (en, cn) => (zh ? cn : en);
 const clamp = (x) => Math.min(1, Math.max(0, x));
 const ease = (x) => {
   x = clamp(x);
   return x * x * (3 - 2 * x);
 };
-const sign = (n) => (n > 0 ? "+" + n : String(n).replace("-", "−"));
 const two = (n) => String(n).padStart(2, "0");
 const id = (n) => "#" + String(n).padStart(4, "0");
+const sign = (n) => (n > 0 ? "+" + n : String(n).replace("-", "−"));
 const digits = (s) => Uint8Array.from(atob(s), (x) => x.charCodeAt(0));
+const bg = "#fbfbfd",
+  ink = "#1d1d1f",
+  soft = "#606069",
+  line = "#dcdce3",
+  violet = "#7341cf",
+  berry = "#be295f",
+  pale = "#eee9fb";
+const gray = ramp([242, 243, 247], [29, 29, 34]);
+const heat = ramp([240, 238, 249], [94, 41, 194]);
+const featureColors = heat.map((rgb) => "rgb(" + rgb.join(",") + ")");
+function ramp(a, b) {
+  return Array.from({ length: 256 }, (_, i) =>
+    a.map((v, k) => Math.round(v + ((b[k] - v) * i) / 255)),
+  );
+}
+function accent(x, w) {
+  const g = ctx.createLinearGradient(x, 0, x + w, 0);
+  g.addColorStop(0, "#df6218");
+  g.addColorStop(0.46, "#db316d");
+  g.addColorStop(1, "#8845dd");
+  return g;
+}
 function box(x, y, w, h, color, r = 0, stroke = 0) {
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, r);
@@ -46,68 +53,45 @@ function box(x, y, w, h, color, r = 0, stroke = 0) {
     ctx.fill();
   }
 }
-function rule(x, y, u, v, color = line, width = 1) {
-  ctx.strokeStyle = color;
-  ctx.lineWidth = width;
+function rule(x, y, u, v, color = line, width = 2) {
   ctx.beginPath();
   ctx.moveTo(x, y);
   ctx.lineTo(u, v);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
   ctx.stroke();
 }
-function text(s, x, y, size, color = ink, weight = 500, align = "left", mono = false, max = 1120) {
-  const fonts = mono
-    ? "Menlo,Consolas,monospace"
-    : '"Helvetica Neue",Arial,"PingFang SC",sans-serif';
-  ctx.font = weight + " " + size + "px " + fonts;
-  ctx.textAlign = align;
-  ctx.textBaseline = "middle";
-  ctx.fillStyle = color;
-  ctx.fillText(s, x, y, max);
-}
-const label = (s, x, y, color = soft, size = 19) => text(s, x, y, size, color, 550, "center", true);
-const center = (s, x, y, size, color = ink) => text(s, x, y, size, color, 600, "center");
 function point(x, y, r, color) {
-  ctx.fillStyle = color;
   ctx.beginPath();
   ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = color;
   ctx.fill();
 }
-function arrow(x, u, y, p, color = mint) {
-  rule(x, y, u, y, line, 2);
-  rule(u - 10, y - 7, u, y, soft, 2);
-  rule(u - 10, y + 7, u, y, soft, 2);
-  point(x + (u - x - 10) * p, y, 5, color);
+function text(str, x, y, size, color = ink, weight = 600, align = "left") {
+  ctx.font =
+    weight +
+    " " +
+    size +
+    'px -apple-system, BlinkMacSystemFont, "Helvetica Neue", "PingFang SC", Arial, sans-serif';
+  ctx.textAlign = align;
+  ctx.textBaseline = "middle";
+  const width = ctx.measureText(str).width;
+  if (color === "accent") {
+    const start = x - (align === "center" ? width / 2 : align === "right" ? width : 0);
+    ctx.fillStyle = accent(start, Math.max(width, 1));
+  } else ctx.fillStyle = color;
+  ctx.fillText(str, x, y);
+  return width;
 }
-function corners(x, y, s, color) {
-  for (const a of [0, 1])
-    for (const b of [0, 1]) {
-      let u = x + a * s,
-        v = y + b * s;
-      rule(u, v, u + (1 - 2 * a) * 16, v, color, 3);
-      rule(u, v, u, v + (1 - 2 * b) * 16, color, 3);
-    }
+const center = (s, x, y, size = 26, color = ink, weight = 600) =>
+  text(s, x, y, size, color, weight, "center");
+const caption = (s, x, y = 510, color = soft) => center(s, x, y, 25, color, 500);
+function arrow(x, u, y, p = 1) {
+  const c = accent(x, u - x);
+  rule(x, y, u - 2, y, line, 4);
+  rule(x, y, x + (u - x - 2) * ease(p), y, c, 4);
+  for (const d of [-1, 1]) rule(u - 15, y + d * 13, u, y, p > 0.9 ? violet : soft, 4);
 }
-function blend(a, b, f) {
-  return a.map((v, i) => Math.round(v + (b[i] - v) * f));
-}
-const dark = [15, 35, 48],
-  green = [91, 239, 188],
-  cream = [246, 251, 227],
-  gold = [255, 176, 99];
-const heat = Array.from({ length: 256 }, (_, i) =>
-  i < 170 ? blend(dark, green, i / 170) : blend(green, cream, (i - 170) / 85),
-);
-const gray = Array.from({ length: 256 }, (_, i) => blend(dark, [242, 249, 247], i / 255));
-const colors = (palette) => palette.map((v) => "rgb(" + v.join(",") + ")");
-const thermal = colors(heat),
-  signed = colors(
-    Array.from({ length: 15 }, (_, i) =>
-      blend([27, 53, 66], i >= 7 ? green : gold, Math.abs(i - 7) / 7),
-    ),
-  );
-const blueScale = colors(
-  Array.from({ length: 256 }, (_, i) => blend(dark, [149, 198, 253], i / 255)),
-);
 function bitmap(buf, offset, n, palette) {
   const c = document.createElement("canvas");
   c.width = c.height = n;
@@ -123,71 +107,93 @@ function bitmap(buf, offset, n, palette) {
   g.putImageData(d, 0, 0);
   return c;
 }
-function tile(image, x, y, w) {
+function tile(image, x, y, w, r = 24) {
+  ctx.save();
   ctx.imageSmoothingEnabled = false;
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, w, r);
+  ctx.clip();
   ctx.drawImage(image, x, y, w, w);
+  ctx.restore();
 }
-function maps(s, level, x, y, w, active = -1, row = 0, col = 0) {
-  for (let j = 0; j < 8; j++) {
-    const im = s.layers[level][j],
-      a = x + (j % 4) * (w + 9),
-      b = y + Math.floor(j / 4) * (w + 9);
-    tile(im, a, b, w);
-    if (active === j) {
-      box(a - 3, b - 3, w + 6, w + 6, orange, 3, 3);
-      let k = w / im.width;
-      const X = a + (col + 0.5) * k,
-        Y = b + (row + 0.5) * k;
-      point(X, Y, 7, bg);
-      point(X, Y, 4, orange);
-    }
-  }
+function grid(values, n, x, y, w, active = -1) {
+  const cell = w / n;
+  values.forEach((v, i) => {
+    const a = x + (i % n) * cell,
+      b = y + Math.floor(i / n) * cell;
+    box(a + 2, b + 2, cell - 4, cell - 4, featureColors[Math.round(clamp(v) * 255)], cell * 0.14);
+    if (i === active) box(a, b, cell, cell, berry, cell * 0.17, 4);
+  });
 }
+function highlight(x, y, w, h = w, r = 8) {
+  box(x, y, w, h, "white", r, 8);
+  box(x, y, w, h, berry, r, 4);
+}
+function rowOfMaps(images, x, y, width, active = -1) {
+  const cell = width / 4;
+  images.forEach((img, i) => {
+    const a = x + (i % 4) * cell,
+      b = y + Math.floor(i / 4) * cell;
+    tile(img, a + 5, b + 5, cell - 10, 13);
+    if (i === active) highlight(a + 3, b + 3, cell - 6, cell - 6, 15);
+  });
+}
+/*SCENES*/
+let sample = firstSample,
+  time = 0,
+  playing = false,
+  speed = 1,
+  last = 0,
+  current = -1;
 function scores(s, p) {
-  const k = Math.min(48, Math.floor(p * 82)),
-    v = s.scores[k],
+  const k = Math.round(ease(p / 0.55) * 48),
+    vals = s.scores[k],
     done = k === 48;
-  const correct = s.pred === s.label,
-    color = correct ? mint : coral;
-  tile(s.input, 70, 195, 142);
-  corners(66, 191, 150, soft);
-  arrow(239, 310, 267, (p * 3) % 1);
-  center(done ? s.pred : "?", 387, 274, 144, done ? color : soft);
-  label(t("LABEL ", "标签 ") + s.label, 141, 380, soft);
-  label("f(X)", 385, 380, ink);
-  const axis = s.positiveOnly ? 530 : 815;
-  rule(axis, 181, axis, 542, line, 2);
+  const winner = s.pred,
+    hit = winner === s.label;
+  const base = s.positiveOnly ? 165 : 410,
+    scale = (s.positiveOnly ? 475 : 221) / s.limit;
+  const top = 197,
+    dy = 35;
+  rule(base, top - 15, base, top + 9 * dy + 15);
   for (let j = 0; j < 10; j++) {
-    const y = 197 + j * 36,
-      d = (v[j] * (s.positiveOnly ? 535 : 239)) / s.limit,
-      hit = done && j === s.pred;
-    const c = hit ? color : v[j] >= 0 ? blue : "#65829a";
-    label(j, 475, y, hit ? color : ink, 21);
-    box(Math.min(axis, axis + d), y - 10, Math.max(0.3, Math.abs(d)), 20, c, 3);
-    text(
-      v[j].toFixed(1),
-      axis + d + (d >= 0 ? 10 : -10),
-      y,
-      18,
-      hit ? color : ink,
-      500,
-      d >= 0 ? "left" : "right",
-      true,
+    const y = top + j * dy,
+      end = base + vals[j] * scale,
+      selected = done && j === winner;
+    const c = selected ? violet : soft;
+    text(j, 99, y, 23, selected ? c : ink, 600, "right");
+    if (selected) point(118, y, 5, violet);
+    const width = Math.abs(end - base);
+    box(
+      Math.min(base, end),
+      y - 8,
+      Math.max(0.5, width),
+      16,
+      selected ? accent(base, end - base) : "#b6c8df",
+      6,
     );
+    text(vals[j].toFixed(2), 745, y, 22, selected ? c : ink, selected ? 700 : 500, "right");
   }
-  label("0", axis, 558, soft, 16);
-  if (done) {
-    center(
-      correct ? t("Correct prediction", "预测正确") : t("Wrong prediction", "预测错误"),
-      260,
-      466,
-      28,
-      color,
+  if (!done) {
+    tile(s.input, 855, 213, 218);
+    caption(
+      (s.positiveOnly ? 6 * k : k) +
+        " / " +
+        (s.positiveOnly ? 288 : 48) +
+        t(" features", " 个特征"),
+      964,
+      483,
     );
-    label("argmax → " + s.pred, 260, 512, ink, 21);
   } else {
-    label(groups() + two(k) + " / 48", 260, 462, mint);
-    for (let i = 0; i < 48; i++) box(68 + i * 8, 496, 6, 16, i < k ? mint : line, 1);
+    center(t("Prediction", "预测结果"), 965, 226, 26, soft);
+    center(winner, 965, 362, 226, "accent", 700);
+    center(
+      hit ? t("Correct", "预测正确") : t("True digit  ", "真实数字  ") + s.label,
+      965,
+      505,
+      28,
+      hit ? violet : berry,
+    );
   }
 }
 function indexAt(seconds) {
@@ -196,35 +202,65 @@ function indexAt(seconds) {
     starts.findLastIndex((x) => x <= seconds),
   );
 }
+function surface() {
+  ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
+  ctx.lineCap = "round";
+  box(0, 0, W, H, bg);
+}
+function header(s, k) {
+  text("MNIST", 54, 48, 26, "accent", 750);
+  rule(164, 36, 164, 58);
+  text(badge(), 184, 48, 22, soft, 500);
+  text(t("Sample ", "样本 ") + id(s.id), k === null ? 1146 : 1000, 48, 21, soft, 500, "right");
+  if (k !== null) text(two(k + 1) + " / 06", 1146, 48, 22, ink, 600, "right");
+}
 function frame(seconds) {
   const s = trace.examples[sample],
     k = indexAt(seconds);
   cache(s);
+  surface();
+  header(s, k);
   const p = clamp((seconds - starts[k]) / (starts[k + 1] - starts[k]));
-  ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
-  box(0, 0, W, H, bg);
-  for (let i = 0; i < 9; i++)
-    box(
-      44 + (i % 3) * 9,
-      28 + Math.floor(i / 3) * 9,
-      7,
-      7,
-      [0, 1, 2, 5, 7].includes(i) ? mint : line,
-      1,
-    );
-  text("MNIST UNDER 1KB", 84, 42, 19, mint, 650, "left", true);
-  text(badge(), 295, 42, 19, soft, 500, "left", true);
-  text(t("TEST ", "样本 ") + id(s.id), 1153, 42, 19, soft, 500, "right", true);
-  text(names()[k], 42, 94, 43, ink, 650);
-  text(subs()[k], 45, 142, 22, soft, 450);
+  const [a, b] = headings()[k];
+  const w = text(a, 52, 124, 54, ink, 650);
+  text(b, 52 + w, 124, 54, "accent", 650);
   scenes[k](s, p);
+  center(subs()[k], 600, 588, 28, ink, 500);
   for (let i = 0; i < 6; i++) {
-    const x = 45 + i * 187;
-    box(x, 582, 175, 3, line);
-    if (i <= k) box(x, 582, 175 * (i === k ? p : 1), 3, mint);
-    text("0" + (i + 1), x, 613, 17, i === k ? mint : soft, 500, "left", true);
-    text(steps()[i], x + 34, 612, 20, i === k ? ink : soft, 600);
+    const x = 54 + i * 184;
+    box(x, 634, 172, 6, line, 3);
+    if (i <= k) box(x, 634, 172 * (i === k ? p : 1), 6, accent(x, 172), 3);
   }
+}
+const accuracy = () => (100 * M.accuracy).toFixed(2) + "%";
+function poster() {
+  const s = trace.examples[firstSample];
+  cache(s);
+  surface();
+  header(s, null);
+  const width = text(t("From pixels ", "从像素"), 54, 136, 57, ink, 650);
+  const title = t("to a prediction", "到预测结果");
+  text(title, 54 + width, 136, 57, "accent", 650);
+  tile(s.input, 76, 227, 234);
+  caption(t("28 × 28 pixels", "28 × 28 个像素"), 193, 515);
+  arrow(344, 420, 345);
+  posterFeatures(s);
+  arrow(775, 850, 345);
+  center(s.pred, 1000, 354, 246, "accent", 700);
+  caption(t("Highest score", "分数最高的数字"), 1000, 515);
+  rule(54, 577, 1146, 577);
+  text(
+    t("MNIST test set   ·   10,000 digits", "MNIST 测试集   ·   10,000 张图"),
+    54,
+    623,
+    24,
+    soft,
+    500,
+  );
+  text(accuracy() + t(" accuracy", " 准确率"), 1146, 623, 28, ink, 600, "right");
+}
+function names() {
+  return headings().map((parts) => parts.join(""));
 }
 
 function refresh() {
@@ -297,7 +333,10 @@ function initUI() {
     b.textContent = i < 10 ? s.label : id(s.id);
     b.title = t("Test ", "测试集 ") + id(s.id);
     if (i > 9) b.className = "wrong";
-    b.onclick = () => sampleSelect(i);
+    b.onclick = () => {
+      sampleSelect(i);
+      if (time === total) go(0);
+    };
     $("samples").append(b);
   });
   steps().forEach((name, i) => {
@@ -321,8 +360,8 @@ $("speed").onchange = (e) => {
 };
 canvas.onclick = (e) => {
   const r = canvas.getBoundingClientRect();
-  if ((e.clientY - r.top) / r.height > 0.88)
-    jump(Math.floor((((e.clientX - r.left) * W) / r.width - 45) / 187));
+  if ((e.clientY - r.top) / r.height > 0.91)
+    jump(Math.floor((((e.clientX - r.left) * W) / r.width - 48) / 184));
 };
 document.addEventListener("keydown", (e) => {
   if (e.target.matches("button,select,input") || e.ctrlKey || e.altKey || e.metaKey) return;

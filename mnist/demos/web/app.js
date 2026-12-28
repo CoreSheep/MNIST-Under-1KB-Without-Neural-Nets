@@ -15,11 +15,11 @@ for (const [key,name,size] of entries) {
   row.lastChild.id=key;
 }
 
-function render(canvas, x, dark=false) {
+function render(canvas, x) {
   const tile = document.createElement('canvas');
   tile.width = tile.height = 28;
   const g = tile.getContext('2d'), frame = g.createImageData(28,28);
-  const rgb = dark ? [16,54,46] : [238,255,242];
+  const rgb = [29,29,34];
   for (let i=0; i<784; i++) frame.data.set([...rgb,x[i]],4*i);
   g.putImageData(frame,0,0);
   const c = canvas.getContext('2d');
@@ -112,7 +112,7 @@ function strip(errors) {
     btn.setAttribute('aria-label','样本 #'+sample.id+'，真实标签 '+sample.label);
     btn.title=btn.getAttribute('aria-label');
     thumb.width=thumb.height=56;
-    render(thumb,pixels(sample),true);
+    render(thumb,pixels(sample));
     btn.append(thumb);
     btn.onclick=()=>pick(sample);
     $('strip').append(btn);
@@ -126,7 +126,7 @@ function point(e) {
 function move(e) {
   if(!drawing || !e.isPrimary) return;
   const next=point(e);
-  ctx.strokeStyle='#eefff2'; ctx.lineCap='round'; ctx.lineWidth=44;
+  ctx.strokeStyle='#1d1d22'; ctx.lineCap='round'; ctx.lineWidth=44;
   ctx.beginPath(); ctx.moveTo(...last); ctx.lineTo(...next); ctx.stroke();
   last=next;
 }

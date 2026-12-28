@@ -1,4 +1,4 @@
-"""Render bilingual README GIFs and MP4s using the same offline HTML canvas."""
+"""Render bilingual overview PNGs, README GIFs and MP4s using the same offline HTML canvas."""
 
 import argparse
 import base64
@@ -16,13 +16,20 @@ DRAW = """seconds => {
 
 
 def render(page, lang, name):
+    suffix = "" if lang == "en" else ".zh-CN"
+    MEDIA.mkdir(exist_ok=True, parents=True)
+    if name == "hog":
+        page.goto((DEMOS / "training.html").as_uri() + f"?lang={lang}&render")
+        page.screenshot(path=str(MEDIA / ("training" + suffix + ".png")))
     page.goto((DEMOS / (name + ".html")).as_uri() + f"?lang={lang}&render")
     length = page.evaluate("total")
-    stem = name if lang == "en" else name + ".zh-CN"
-    MEDIA.mkdir(exist_ok=True, parents=True)
+    stem = name + suffix
+    page.evaluate("poster()")
+    poster = page.evaluate("document.getElementById('stage').toDataURL('image/png').split(',')[1]")
+    (MEDIA / (stem + ".png")).write_bytes(base64.b64decode(poster))
     # Downsample the original lossless frames for GIF, avoiding H.264 noise.
     filters = (
-        "[0:v]fps=12,scale=960:520:flags=lanczos,split[a][b];"
+        "[0:v]fps=12,scale=960:540:flags=lanczos,split[a][b];"
         "[a]palettegen=max_colors=192:stats_mode=full[p];"
         "[b][p]paletteuse=dither=none:diff_mode=rectangle[anim]"
     )
@@ -83,7 +90,7 @@ if __name__ == "__main__":
     build()
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel=args.channel, headless=True)
-        page = browser.new_page()
+        page = browser.new_page(viewport={"width": 1600, "height": 900})
         for lang in ("en", "zh") if args.lang == "both" else (args.lang,):
             render(page, lang, args.model)
         browser.close()

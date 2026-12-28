@@ -4,9 +4,13 @@
 
 > **No neural networks. No backpropagation. No gradient descent.**
 
+[![Python source of f(X). Compute edge responses, pool 288 features, unpack the weights and return the highest-scoring digit.](demos/media/classifier.svg)](#the-complete-fx)
+
+[Copy the function and weights](#the-complete-fx) · [View the original 979-byte file](models/mnist980_hog.py)
+
 **Inspiration** · Jiayi Weng’s [*Beating Neural Nets with Code*](https://trinkle23897.github.io/beating-neural-nets/) (2026) asks “why not just write code to solve the problem?” This project tries that idea on MNIST with one extra constraint. The code **and** learned weights have to fit in 1,000 bytes. [BibTeX](docs/references.bib)
 
-[简体中文](README.zh-CN.md) · [Interactive replay](demos/hog.html) · [Watch the MP4](demos/media/hog.mp4) · [Test report](results/test980.json)
+[简体中文](README.zh-CN.md) · [Interactive replay](demos/hog.html) · [30-second video](demos/media/hog.mp4) · [One-page overview](demos/media/hog.png) · [Test report](results/test980.json)
 
 ![Without neural nets, the classifier straightens a handwritten nine, extracts directional gradients, pools 288 features, unpacks ternary weights and selects the highest score.](demos/media/hog.gif)
 
@@ -38,6 +42,15 @@ In the animation's straightened **9**, look at `image[13, 14]`. The pixel to the
 1. [Fit the linear classifier](mnist/train/hog.py#L39-L57). Each round of reweighted ridge regression solves a linear system with `np.linalg.solve`.
 2. [Choose ternary weights](mnist/train/hog.py#L60-L85). For each weight, try −1, 0 and 1 while holding the others fixed. Keep a change only if it reduces the loss.
 
+<details>
+<summary>See the four training steps in one diagram</summary>
+
+![Training the HOG classifier from stroke edges to 2,880 packed weights.](demos/media/training.png)
+
+[Open the bilingual training diagram offline](demos/training.html)
+
+</details>
+
 The [CNN baseline](mnist/train/cnn.py) uses backpropagation in a separate experiment and plays no role in training or running the HOG model.
 
 ## The prediction in one line
@@ -58,7 +71,7 @@ For image **#0007**, the highest score is **87.44** for digit **9**. The runner-
 
 Copy this whole block into a Python file or notebook with NumPy and SciPy installed. It includes all 2,880 weights. Pass a **28 × 28 NumPy uint8 array** with bright strokes on a dark background (0–255). The result is a Python `int` from 0 to 9.
 
-The [979-byte file](models/mnist980_hog.py) stores its weights as raw Latin-1 characters. This readable version uses Base64 so the bytes survive copying from GitHub. The extra formatting and Base64 make this snippet longer.
+The [979-byte file](models/mnist980_hog.py) stores its weights as raw Latin-1 characters. This version puts the bytes in `packed` below the function and uses Base64 so they survive copying from GitHub. The extra formatting and Base64 make this snippet longer.
 
 ```python
 from base64 import b64decode
@@ -69,29 +82,25 @@ from scipy.ndimage import affine_transform
 
 def f(X):
     # Correct 75% of the horizontal slant.
-    row = np.arange(28)[:, None] - 13.5
-    skew = 0.75 * (row.T * row * X).sum() / (1 + (row * row * X).sum())
-    matrix = [[1, 0, 0], [skew, 1, -13.5 * skew]]
-    image = affine_transform(X.astype(float), matrix, order=1)
+    a = np.c_[-13.5:14]
+    s = .75 * (a.T*a*X).sum() / (1 + (a*a*X).sum())
+    matrix = [[1, 0, 0], [s, 1, -13.5*s]]
+    image = affine_transform(X*1., matrix, order=1)
 
-    # Measure brightness changes between pixels, then project onto eight directions.
+    # D selects eight directions. R pools each response on a 6 × 6 grid.
     gy, gx = np.gradient(image)
-    angles = 0.25j * np.pi * np.arange(8)[:, None, None]
-    response = ((gx + 1j * gy) * np.exp(angles)).real.clip(0)
-
-    # Pool each direction on a 6 × 6 grid and normalize each location.
-    centers = np.arange(-9.5, 10, 3.8)[:, None]
-    pool = np.exp(-((row.T - centers) / 2.7) ** 2)
-    hist = pool @ response**3 @ pool.T
-    features = np.sqrt(hist / (hist.sum(axis=0) + 1e-4))
+    D = np.exp(.25j*np.pi*np.c_[:8])[:, :, None]
+    R = np.exp(-((a.T - np.c_[-9.5:10:3.8]) / 2.7)**2)
+    H = R @ ((gx + 1j*gy) * D).real.clip(0)**3 @ R.T
+    features = np.sqrt(H / (H.sum(0) + 1e-4))
 
     # Unpack five base-3 digits per byte and score all ten classes.
-    powers = 3 ** np.arange(5)[:, None]
-    weights = (packed // powers % 3).reshape(10, 288)
+    b = np.frombuffer(packed, "u1")
+    weights = (b // 3**np.c_[:5] % 3).reshape(10, 288)
     return int(np.argmax(weights @ features.ravel()))
 
 
-packed = np.frombuffer(b64decode(
+packed = b64decode(
     "Qyhn1JAWPQ9qhbndH17H1rvlH3c/UJfcKG/fepvJImpjZrf/MnftVYq8KmF7cZHl"
     "wKWwWjqXeW21gGT4fHBxlHx9fMqvEEYqihD6eZR9DVZev8qDeBCdx3DTWrczlM9/"
     "fxND4VsxeXxhwnYlJ5R5P4BDKHmCypCBc3PDccleIna+yph2+aOvl0Z5QhAZepRG"
@@ -104,7 +113,7 @@ packed = np.frombuffer(b64decode(
     "h6l9Ll55xatdpnJ5uV6QwKPK5EVCv8iU/SfGdnyU23aUl5SROjEUfFh5fYyK5V55"
     "NNAkKIKq5ul4DU5waJ7UEBB51F5ewsuCY4Jkpl1eXiqN4UJ5RkV1q0V8Rn3/VHZT"
     "oNOTkxM4mIJg/16RennTg4B6eXnFWILQyF5gWcJucR/Bc17ck15WXlWccNPvgnx2"
-), dtype=np.uint8)
+)
 ```
 
 <details>
@@ -213,7 +222,7 @@ The HOG classifier missed 130 images, including 35 nines. The CNN missed 84 imag
 <details>
 <summary>Optional neural network baseline · 99.16% in 978 bytes</summary>
 
-The [CNN replay](demos/cnn.html) and [video](demos/media/cnn.mp4) show the separate PyTorch model. It reuses one convolution kernel for four residual steps and averages features over 25 translated views. The file contains 485 bytes of code and 493 bytes of weights.
+The [CNN replay](demos/cnn.html), [video](demos/media/cnn.mp4) and [overview](demos/media/cnn.png) show the separate PyTorch model. It reuses one convolution kernel for four residual steps and averages features over 25 translated views. The file contains 485 bytes of code and 493 bytes of weights.
 
 ![The CNN baseline processes a seven through 25 views, repeated convolutions and ten scores.](demos/media/cnn.gif)
 
@@ -236,11 +245,12 @@ See the [training notes in Chinese](docs/training.zh-CN.md) for additional resul
 </details>
 
 <details>
-<summary>Regenerate the animations</summary>
+<summary>Regenerate the diagrams and animations</summary>
 
 [hog.py](mnist/demos/hog.py) records the gradients, normalized features and scores from the shipped function. Intermediate shears illustrate the single affine transform. The score animation expands the matrix product six terms at a time. Final scores are the original inputs to `argmax`.
 
 ```bash
+python -m mnist.demos.code  # Highlight the function from this README
 python -m mnist.demos.hog
 # GIF and MP4 export requires FFmpeg with libx264 on PATH
 python -m pip install playwright==1.66.1
@@ -249,6 +259,8 @@ python -m mnist.demos.render --model hog
 # Optional CNN replay requires requirements-980.txt
 python -m mnist.demos.render --model cnn
 ```
+
+Each render exports a 1600 × 900 overview, a 30-second MP4 and a looping GIF in English and Chinese. The HOG render also captures the [training diagram](demos/training.html).
 
 The [HOG scenes](mnist/demos/web/hog.js) and [CNN scenes](mnist/demos/web/cnn.js) share an [offline player](mnist/demos/web/player.js).
 
@@ -261,7 +273,7 @@ The [HOG scenes](mnist/demos/web/hog.js) and [CNN scenes](mnist/demos/web/cnn.js
 | [models/](models/) | The [979-byte classifier](models/mnist980_hog.py), baselines and training checkpoints |
 | [mnist/](mnist/) | Data loading, [training](mnist/train/), [verification](mnist/verify.py), [experiments](mnist/experiments/) and [demo builders](mnist/demos/) |
 | [results/](results/) | Accuracy reports, confusion matrices and predictions for each image |
-| [demos/](demos/) | Offline HTML demos, GIFs and videos |
+| [demos/](demos/) | Offline HTML demos, PNG diagrams, GIFs and videos |
 | [docs/](docs/) | Experiment notes, references and third-party notices |
 | [tests/](tests/) | Model, byte-budget and animation regression tests |
 

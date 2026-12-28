@@ -68,8 +68,14 @@ def example(i, image, label, head):
     partials = products.reshape(10, 48, 6).sum(2).cumsum(1).T
     np.testing.assert_allclose(partials[-1], record["scores"])
     partials[-1] = record["scores"]
+    # Select an interior pixel for the horizontal central difference in the replay.
+    row, col = np.unravel_index(gx[:, 1:-1].argmax(), (28, 26))
+    col += 1
+    strip = record["deskew"][row, col - 1 : col + 2]
+    np.testing.assert_allclose((strip[2] - strip[0]) / 2, gx[row, col])
     return {
         "id": i,
+        "edge": {"row": int(row), "col": int(col), "pixels": strip.tolist()},
         "label": int(label),
         "pred": pred,
         "slope": slope,
@@ -108,7 +114,10 @@ def collect():
         ):
             raise ValueError(f"Stale prediction at {i}")
         examples.append(sample)
-    return {"model": {"bytes": codes.tolist()}, "examples": examples}
+    return {
+        "model": {"bytes": codes.tolist(), "accuracy": report["accuracy"]},
+        "examples": examples,
+    }
 
 
 def build():

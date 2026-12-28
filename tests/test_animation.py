@@ -9,7 +9,9 @@ import numpy as np
 from PIL import Image
 
 from mnist.dataset import mnist
-from mnist.paths import DEMOS, RESULTS, ROOT
+from mnist.demos.code import function_lines, illustration
+from mnist.demos.hog import observe
+from mnist.paths import DEMOS, MEDIA, RESULTS, ROOT
 
 
 class InferenceReplay(unittest.TestCase):
@@ -56,12 +58,38 @@ class InferenceReplay(unittest.TestCase):
                 17, 28, 28
             )[0]
             np.testing.assert_array_equal(original, images[i])
+            _, recorded = observe(images[i])
+            edge = sample["edge"]
+            r, c = edge["row"], edge["col"]
+            np.testing.assert_allclose(edge["pixels"], recorded["deskew"][r, c - 1 : c + 2])
+            left, _, right = edge["pixels"]
+            self.assertAlmostEqual((right - left) / 2, recorded["gradient"][1][r, c])
             features = np.array(sample["features"]).reshape(288)
             scores = np.array(sample["scores"])
             self.assertEqual(scores.shape, (49, 10))
             np.testing.assert_allclose(scores[-1], weights @ features)
             self.assertEqual(int(scores[-1].argmax()), sample["pred"])
             self.assertEqual(sample["pred"], int(table[i]["mnist980_hog"]))
+
+    def test_highlighted_function(self):
+        self.assertEqual((MEDIA / "classifier.svg").read_text(), illustration())
+        english = (ROOT / "README.md").read_text()
+        chinese = (ROOT / "README.zh-CN.md").read_text()
+        self.assertEqual(function_lines(english), function_lines(chinese))
+        for doc in (english, chinese):
+            self.assertIn("demos/media/classifier.svg", doc)
+            self.assertNotIn(r"\operatorname", doc)
+            self.assertIn(r"\arg\max", doc)
+
+    def test_overview_images(self):
+        for suffix in ("", ".zh-CN"):
+            readme = (ROOT / f"README{suffix}.md").read_text()
+            for model in ("hog", "cnn", "training"):
+                file = MEDIA / f"{model}{suffix}.png"
+                self.assertIn(f"]({file.relative_to(ROOT)})", readme)
+                with Image.open(file) as png:
+                    self.assertEqual(png.size, (1600, 900))
+                    png.verify()
 
     def test_readme_animations(self):
         for suffix in ("", ".zh-CN"):
@@ -72,6 +100,6 @@ class InferenceReplay(unittest.TestCase):
                 path = f"demos/media/{name}{suffix}.gif"
                 self.assertIn(f"]({path})", readme)
                 with Image.open(ROOT / path) as gif:
-                    self.assertEqual(gif.size, (960, 520))
+                    self.assertEqual(gif.size, (960, 540))
                     self.assertEqual(gif.n_frames, 360)
                     self.assertEqual(gif.info["loop"], 0)

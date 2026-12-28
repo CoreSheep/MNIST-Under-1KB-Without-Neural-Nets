@@ -127,7 +127,7 @@ def collect():
         model = trace.model()
         samples.append(trace.example(i, x[i], y[i], predicted))
         print(f"#{i:04d}   label {y[i]}   f(X) = {predicted}")
-    return {"model": model, "examples": samples}
+    return {"model": {**model, "accuracy": report["accuracy"]}, "examples": samples}
 
 
 def build():

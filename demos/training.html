@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MNIST · HOG training</title>
+  <style>
+    :root {
+      --accent: linear-gradient(90deg, #eb721d, #db3972 47%, #8742d8);
+      --soft: #606069;
+    }
+    * {
+      margin: 0;
+      box-sizing: border-box;
+    }
+    body {
+      font:
+        22px/1.35 -apple-system,
+        BlinkMacSystemFont,
+        "Helvetica Neue",
+        sans-serif;
+      background: #fbfbfd;
+      color: #1d1d1f;
+    }
+    html[lang="en"] main[lang="zh"],
+    html[lang="zh"] main[lang="en"] {
+      display: none;
+    }
+    main {
+      max-width: 1600px;
+      min-height: 900px;
+      margin: auto;
+      padding: 44px 120px 56px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+    }
+    .brand,
+    .grad {
+      background: var(--accent);
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+    }
+    .brand {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    .kicker,
+    .ftag {
+      font-size: 21px;
+      font-weight: 600;
+      color: var(--soft);
+    }
+    .kicker {
+      margin-top: 24px;
+    }
+    h1 {
+      font-size: 60px;
+      line-height: 1.05;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      margin-top: 12px;
+    }
+    .lede {
+      font-size: 26px;
+      color: var(--soft);
+      margin-top: 22px;
+    }
+    .lede b,
+    .fdesc b {
+      color: #1d1d1f;
+    }
+    .flow {
+      display: flex;
+      margin: 76px 0 48px;
+      align-items: stretch;
+      width: 100%;
+    }
+    .fcol {
+      flex: 1;
+    }
+    .farrow {
+      width: 40px;
+      text-align: center;
+      align-self: center;
+      color: #86868b;
+      font-size: 34px;
+    }
+    .card {
+      height: 100%;
+      background: white;
+      border: 1px solid #d2d2d7;
+      border-radius: 20px;
+      padding: 24px;
+      min-height: 220px;
+    }
+    .hl {
+      border: 2px solid transparent;
+      background:
+        linear-gradient(white, white) padding-box,
+        var(--accent) border-box;
+    }
+    .ftitle {
+      font-size: 30px;
+      font-weight: 600;
+      margin: 8px 0 10px;
+    }
+    .fdesc {
+      color: var(--soft);
+      line-height: 1.42;
+    }
+    .notes {
+      font-size: 20px;
+      color: var(--soft);
+      margin-top: auto;
+    }
+    button {
+      position: absolute;
+      top: 24px;
+      right: 5%;
+      font: inherit;
+      font-size: 17px;
+      border-radius: 24px;
+      border: 1px solid #ccc;
+      padding: 8px 16px;
+      cursor: pointer;
+      background: white;
+    }
+    @media (max-width: 1300px) {
+      main {
+        padding: 42px 6%;
+        min-height: 0;
+      }
+      .flow {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+        margin: 40px 0;
+      }
+      .farrow {
+        display: none;
+      }
+      .card {
+        min-height: 0;
+      }
+      h1 {
+        font-size: clamp(32px, 5vw, 56px);
+      }
+      .lede {
+        font-size: 22px;
+      }
+    }
+    @media (max-width: 720px) {
+      .flow {
+        grid-template-columns: 1fr;
+      }
+      .ftitle {
+        font-size: 23px;
+      }
+      .kicker,
+      .lede,
+      .ftag,
+      .fdesc,
+      .notes {
+        font-size: 17px;
+      }
+    }
+  </style>
+  <button id="lang"></button>
+  <main lang="en">
+    <div class="brand">MNIST</div>
+    <div class="kicker">HOG classifier · Training on 55,000 images</div>
+    <h1>Learn 2,880 weights.<br /><span class="grad">No gradient descent.</span></h1>
+    <p class="lede">
+      Image gradients measure changes in <b>pixel brightness</b>. Training solves equations and
+      compares choices.
+    </p>
+    <div class="body flow">
+      <div class="fcol">
+        <div class="card">
+          <div class="ftag">01</div>
+          <div class="ftitle">Find stroke edges</div>
+          <div class="fdesc">Eight directions give 288 features per image.</div>
+        </div>
+      </div>
+      <div class="farrow">→</div>
+      <div class="fcol">
+        <div class="card">
+          <div class="ftag">02</div>
+          <div class="ftitle">Solve for weights</div>
+          <div class="fdesc">Solve ten weighted ridge regressions.</div>
+        </div>
+      </div>
+      <div class="farrow">→</div>
+      <div class="fcol">
+        <div class="card hl">
+          <div class="ftag">03</div>
+          <div class="ftitle">Try three values</div>
+          <div class="fdesc">Keep −1, 0 or 1 if it lowers the loss.</div>
+        </div>
+      </div>
+      <div class="farrow">→</div>
+      <div class="fcol">
+        <div class="card">
+          <div class="ftag">04</div>
+          <div class="ftitle">Pack the weights</div>
+          <div class="fdesc">Five weights fit in one byte. All 2,880 fit in 576 bytes.</div>
+        </div>
+      </div>
+    </div>
+    <p class="notes">
+      The 979-byte program includes 394 bytes of Python code, 576 bytes of weights and 9 escape
+      characters.
+    </p>
+  </main>
+  <main lang="zh">
+    <div class="brand">MNIST</div>
+    <div class="kicker">HOG 分类器 · 使用 55,000 张图训练</div>
+    <h1>学到 2,880 个权重。<br /><span class="grad">全程不用梯度下降。</span></h1>
+    <p class="lede">
+      图像梯度描述<b>像素亮度的变化</b>。训练只需求解方程组，再比较不同权重的效果。
+    </p>
+    <div class="body flow">
+      <div class="fcol">
+        <div class="card">
+          <div class="ftag">01</div>
+          <div class="ftitle">提取笔画边缘</div>
+          <div class="fdesc">每张图从八个方向提取 288 个特征。</div>
+        </div>
+      </div>
+      <div class="farrow">→</div>
+      <div class="fcol">
+        <div class="card">
+          <div class="ftag">02</div>
+          <div class="ftitle">求出初始权重</div>
+          <div class="fdesc">用加权岭回归为十个数字分别求解。</div>
+        </div>
+      </div>
+      <div class="farrow">→</div>
+      <div class="fcol">
+        <div class="card hl">
+          <div class="ftag">03</div>
+          <div class="ftitle">尝试三种取值</div>
+          <div class="fdesc">逐个尝试 −1、0、1。只保留让损失降低的改动。</div>
+        </div>
+      </div>
+      <div class="farrow">→</div>
+      <div class="fcol">
+        <div class="card">
+          <div class="ftag">04</div>
+          <div class="ftitle">打包权重</div>
+          <div class="fdesc">每字节装五个权重，2,880 个权重共占 576 字节。</div>
+        </div>
+      </div>
+    </div>
+    <p class="notes">979 字节包括 394 字节代码、576 字节权重和 9 个转义字符。</p>
+  </main>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const button = document.getElementById("lang");
+    function show(zh) {
+      document.documentElement.lang = zh ? "zh" : "en";
+      button.textContent = zh ? "English" : "中文";
+      button.onclick = () => show(!zh);
+    }
+    show((params.get("lang") || navigator.language).startsWith("zh"));
+    button.hidden = params.has("render");
+  </script>
+</html>

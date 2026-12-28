@@ -6,9 +6,13 @@
 >
 > **不用神经网络，不用反向传播，不用梯度下降。**
 
+[![核心函数 f(X) 的 Python 源码。计算方向梯度，汇总 288 个特征，解码权重并返回得分最高的数字。](demos/media/classifier.svg)](#完整的-fx-函数)
+
+[复制完整函数和权重](#完整的-fx-函数) · [查看 979 字节原文件](models/mnist980_hog.py)
+
 **灵感来源** · 这个项目受 Jiayi Weng 的博客原文 [《Beating Neural Nets with Code》](https://trinkle23897.github.io/beating-neural-nets/) 启发。沿着文章里直接写代码解决分类问题的思路，我们给 MNIST 加了一个限制，推理代码和学到的权重加起来要装进 1,000 字节。[原文 BibTeX](docs/references.bib)
 
-[English](README.md) · [交互演示](demos/hog.html) · [观看 MP4](demos/media/hog.zh-CN.mp4) · [测试报告](results/test980.json)
+[English](README.md) · [交互演示](demos/hog.html) · [30 秒视频](demos/media/hog.zh-CN.mp4) · [一图看懂预测](demos/media/hog.zh-CN.png) · [测试报告](results/test980.json)
 
 ![不用神经网络识别手写数字 9。先校正倾斜，再计算方向梯度、汇总 288 个特征、解码三值权重并给十个类别打分。](demos/media/hog.zh-CN.gif)
 
@@ -40,6 +44,15 @@ G_x(y,x) &= \frac{I(y,x+1)-I(y,x-1)}{2}
 1. [拟合线性分类器](mnist/train/hog.py#L39-L57)。用迭代加权岭回归，每一轮都通过 `np.linalg.solve` 直接求解线性方程组。
 2. [搜索三值权重](mnist/train/hog.py#L60-L85)。每次固定其他权重，比较当前权重取 −1、0、1 时的损失。只有损失降低时才更新。
 
+<details>
+<summary>展开查看训练流程图</summary>
+
+![从提取笔画边缘到打包 2,880 个权重，四步完成 HOG 分类器的训练。](demos/media/training.zh-CN.png)
+
+[离线查看中英文训练流程图](demos/training.html)
+
+</details>
+
 仓库里的 [CNN 对照组](mnist/train/cnn.py)使用反向传播，单独训练和评测，不参与 HOG 版的训练或推理。
 
 ## 一行代码决定预测结果
@@ -60,7 +73,7 @@ return int(np.argmax(weights @ features.ravel()))
 
 安装 NumPy 和 SciPy 后，把下面整段代码复制到 Python 文件或 Notebook 即可运行。代码里包含全部 2,880 个权重。输入是 **28 × 28 的 NumPy uint8 数组**，黑底亮字，灰度范围 0–255。返回值是 0 到 9 的 Python 整数。
 
-[979 字节原文件](models/mnist980_hog.py)用 Latin-1 字符保存权重，其中包含不可见字符。为了方便从 GitHub 复制，下面用 Base64 表示同一组权重，并展开了变量名和排版，因此展示代码更长。
+[979 字节原文件](models/mnist980_hog.py)用 Latin-1 字符保存权重，其中包含不可见字符。为了方便从 GitHub 复制，下面用 Base64 表示同一组权重，把压缩权重放在函数下方的 `packed` 里，因此展示代码更长。
 
 ```python
 from base64 import b64decode
@@ -71,29 +84,25 @@ from scipy.ndimage import affine_transform
 
 def f(X):
     # 校正 75% 的水平倾斜。
-    row = np.arange(28)[:, None] - 13.5
-    skew = 0.75 * (row.T * row * X).sum() / (1 + (row * row * X).sum())
-    matrix = [[1, 0, 0], [skew, 1, -13.5 * skew]]
-    image = affine_transform(X.astype(float), matrix, order=1)
+    a = np.c_[-13.5:14]
+    s = .75 * (a.T*a*X).sum() / (1 + (a*a*X).sum())
+    matrix = [[1, 0, 0], [s, 1, -13.5*s]]
+    image = affine_transform(X*1., matrix, order=1)
 
-    # 计算相邻像素的亮度变化，再投影到八个方向。
+    # D 表示八个方向，R 将每个方向的响应汇总到 6 × 6 网格。
     gy, gx = np.gradient(image)
-    angles = 0.25j * np.pi * np.arange(8)[:, None, None]
-    response = ((gx + 1j * gy) * np.exp(angles)).real.clip(0)
+    D = np.exp(.25j*np.pi*np.c_[:8])[:, :, None]
+    R = np.exp(-((a.T - np.c_[-9.5:10:3.8]) / 2.7)**2)
+    H = R @ ((gx + 1j*gy) * D).real.clip(0)**3 @ R.T
+    features = np.sqrt(H / (H.sum(0) + 1e-4))
 
-    # 每个方向汇总到 6 × 6 网格，再按位置归一化。
-    centers = np.arange(-9.5, 10, 3.8)[:, None]
-    pool = np.exp(-((row.T - centers) / 2.7) ** 2)
-    hist = pool @ response**3 @ pool.T
-    features = np.sqrt(hist / (hist.sum(axis=0) + 1e-4))
-
-    # 每个字节解出五个三进制数位，给十个类别打分。
-    powers = 3 ** np.arange(5)[:, None]
-    weights = (packed // powers % 3).reshape(10, 288)
+    # 每字节解出五个三进制数位，再给十个数字打分。
+    b = np.frombuffer(packed, "u1")
+    weights = (b // 3**np.c_[:5] % 3).reshape(10, 288)
     return int(np.argmax(weights @ features.ravel()))
 
 
-packed = np.frombuffer(b64decode(
+packed = b64decode(
     "Qyhn1JAWPQ9qhbndH17H1rvlH3c/UJfcKG/fepvJImpjZrf/MnftVYq8KmF7cZHl"
     "wKWwWjqXeW21gGT4fHBxlHx9fMqvEEYqihD6eZR9DVZev8qDeBCdx3DTWrczlM9/"
     "fxND4VsxeXxhwnYlJ5R5P4BDKHmCypCBc3PDccleIna+yph2+aOvl0Z5QhAZepRG"
@@ -106,7 +115,7 @@ packed = np.frombuffer(b64decode(
     "h6l9Ll55xatdpnJ5uV6QwKPK5EVCv8iU/SfGdnyU23aUl5SROjEUfFh5fYyK5V55"
     "NNAkKIKq5ul4DU5waJ7UEBB51F5ewsuCY4Jkpl1eXiqN4UJ5RkV1q0V8Rn3/VHZT"
     "oNOTkxM4mIJg/16RennTg4B6eXnFWILQyF5gWcJucR/Bc17ck15WXlWccNPvgnx2"
-), dtype=np.uint8)
+)
 ```
 
 <details>
@@ -215,7 +224,7 @@ HOG 版错了 130 张，其中有 35 张是数字 9。CNN 版错了 84 张，两
 <details>
 <summary>可选的神经网络对照组 · 978 字节，99.16%</summary>
 
-[卷积版交互演示](demos/cnn.html)和[视频](demos/media/cnn.zh-CN.mp4)展示独立的 PyTorch 模型。模型将一组卷积核复用四次，汇总 25 个平移视图的特征。文件由 485 字节代码和 493 字节权重组成。
+[交互演示](demos/cnn.html)、[视频](demos/media/cnn.zh-CN.mp4)和[流程图](demos/media/cnn.zh-CN.png)展示独立的 CNN 对照组。模型将一组卷积核复用四次，汇总 25 个平移视图的特征。文件由 485 字节代码和 493 字节权重组成。
 
 ![CNN 对照组以数字 7 为例，展示 25 个平移视图、共享卷积核、池化和打分。](demos/media/cnn.zh-CN.gif)
 
@@ -233,11 +242,12 @@ python -m unittest -v
 </details>
 
 <details>
-<summary>重新生成动画</summary>
+<summary>重新生成流程图和动画</summary>
 
 [记录脚本](mnist/demos/hog.py)读取原函数实际计算的梯度、归一化特征和类别分数。校正过程中的中间画面用来演示一次仿射变换。柱状图每次累加六个特征，最后一帧显示原程序传给 `argmax` 的十个分数。
 
 ```bash
+python -m mnist.demos.code  # 从 README 生成函数高亮图
 python -m mnist.demos.hog
 # 另行导出 GIF 和 MP4 需要支持 libx264 的 FFmpeg
 python -m pip install playwright==1.66.1
@@ -246,6 +256,8 @@ python -m mnist.demos.render --model hog
 # 可选的 CNN 版需要安装 requirements-980.txt
 python -m mnist.demos.render --model cnn
 ```
+
+每次渲染都会导出中英文两套文件，包括 1600 × 900 的预测流程图、30 秒的 MP4 和循环播放的 GIF。HOG 版还会导出[训练流程图](demos/training.html)。
 
 [HOG 动画](mnist/demos/web/hog.js)和 [CNN 动画](mnist/demos/web/cnn.js)共用一个[离线播放器](mnist/demos/web/player.js)。
 
@@ -258,7 +270,7 @@ python -m mnist.demos.render --model cnn
 | [models/](models/) | 可直接调用的 [979 字节分类器](models/mnist980_hog.py)、对照模型和训练检查点 |
 | [mnist/](mnist/) | 数据加载、[训练](mnist/train/)、[核验](mnist/verify.py)、[早期实验](mnist/experiments/)和[演示生成工具](mnist/demos/) |
 | [results/](results/) | 准确率、混淆矩阵与逐张预测 |
-| [demos/](demos/) | 可离线打开的 HTML 演示和中英文动画 |
+| [demos/](demos/) | 离线 HTML 演示、中英文流程图、动图和视频 |
 | [docs/](docs/) | 实验记录、参考文献与第三方授权 |
 | [tests/](tests/) | 模型、字节预算和动画回归测试 |
 
