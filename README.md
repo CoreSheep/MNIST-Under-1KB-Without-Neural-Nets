@@ -45,7 +45,7 @@ The [CNN baseline](mnist/train/cnn.py) uses backpropagation in a separate experi
 Fixed image-processing rules extract 288 features $h_k(X)$ without a pretrained model. Each digit $d$ gets one score from its row of decoded weights $W$. **The highest score wins.**
 
 ```math
-\boxed{f(X) = \underset{d \in \{0,\ldots,9\}}{\operatorname{argmax}} \sum_{k=1}^{288} W_{dk}\,h_k(X)}
+\boxed{f(X) = \arg\max_{d \in \{0,\ldots,9\}} \sum_{k=1}^{288} W_{dk}\,h_k(X)}
 ```
 
 ```python

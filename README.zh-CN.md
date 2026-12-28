@@ -47,7 +47,7 @@ G_x(y,x) &= \frac{I(y,x+1)-I(y,x-1)}{2}
 按固定的图像处理规则提取 288 个特征 $h_k(X)$，无需预训练模型。用解码后的权重矩阵 $W$ 的第 $d$ 行给数字 $d$ 打分，**得分最高的数字就是预测结果。**
 
 ```math
-\boxed{f(X) = \underset{d \in \{0,\ldots,9\}}{\operatorname{argmax}} \sum_{k=1}^{288} W_{dk}\,h_k(X)}
+\boxed{f(X) = \arg\max_{d \in \{0,\ldots,9\}} \sum_{k=1}^{288} W_{dk}\,h_k(X)}
 ```
 
 ```python
