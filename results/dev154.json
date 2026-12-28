@@ -1,0 +1,23 @@
+{
+  "train": 55000,
+  "validation": 5000,
+  "bytes": 154,
+  "stages": {
+    "initialize": {
+      "train_correct": 48192,
+      "validation_correct": 4419
+    },
+    "search": {
+      "train_correct": 50205,
+      "validation_correct": 4583
+    },
+    "refine": {
+      "train_correct": 50388,
+      "validation_correct": 4602
+    },
+    "final": {
+      "train_correct": 50564,
+      "validation_correct": 4631
+    }
+  }
+}

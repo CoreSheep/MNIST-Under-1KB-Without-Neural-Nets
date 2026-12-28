@@ -1,0 +1,18 @@
+{
+  "train": 55000,
+  "holdout": 5000,
+  "correct": {
+    "tiny154": 4631,
+    "tiny103": 2419,
+    "tiny154_v1": 3859,
+    "pixels": 4301,
+    "raw_fisher_1.5": 4930,
+    "raw_fisher_0.25": 4948,
+    "raw_fisher_0.05": 4954,
+    "paired_fisher": 4965,
+    "packed_pass_0": 4962,
+    "packed_pass_1": 4961,
+    "packed_pass_2": 4962,
+    "packed_pass_3": 4961
+  }
+}

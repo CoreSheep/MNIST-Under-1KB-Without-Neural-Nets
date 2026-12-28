@@ -1,0 +1,3 @@
+# Packed Latin-1 weight literals must round-trip byte for byte.
+results/mnist980*.py binary
+training/*.bin binary

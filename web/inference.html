@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MNIST Under 1KB · f(X)</title>
+  <style>
+      *{box-sizing:border-box}
+      :root{color-scheme:dark;--base:#09151f;--tile:#102635;--rule:#2b4352;--text:#f2f7f4;--dim:#a0bac4;--accent:#63efbf}
+      body{margin:0;background:#061019;color:var(--text);font:16px/1.5 "Helvetica Neue",Arial,"PingFang SC",sans-serif}
+      main{width:min(1120px,94%);margin:24px auto 50px}
+      button,input,select{cursor:pointer;touch-action:manipulation;accent-color:var(--accent)}
+      button,select{color:inherit;font:inherit;border:1px solid var(--rule);border-radius:8px;background:var(--base);padding:6px 12px;min-height:38px}
+      button:hover,select:hover{border-color:var(--accent)}
+      button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+      button[aria-pressed=true],#play{background:var(--accent);color:var(--base);border-color:var(--accent)}
+      header,nav,.controls,#samples,.row{display:flex;align-items:center;gap:8px}
+      header,.row{justify-content:space-between}
+      h1,h2,p{margin:0}
+      h1{font-size:clamp(20px,3vw,27px);letter-spacing:-.4px}
+      #samples{margin:16px 0;flex-wrap:wrap}
+      #samples button{min-width:42px}
+      #samples span{font-size:14px;color:var(--dim);margin-right:6px}
+      #samples span:nth-of-type(2){margin-left:12px}
+      #samples button.wrong[aria-pressed=true]{background:#ff987c;border-color:#ff987c}
+      #samples button.wrong{color:#ffb898}
+      #samples button.wrong[aria-pressed=true]{color:var(--base)}
+      .player{background:var(--base);border-radius:16px;overflow:hidden;border:1px solid var(--rule)}
+      canvas{display:block;width:100%;height:auto}
+      .controls{padding:10px 20px 16px}
+      #play{min-width:88px;font-weight:600}
+      input[type=range]{flex:1;min-width:65px}
+      output,code{font:14px/1.5 Menlo,monospace;font-variant-numeric:tabular-nums}
+      nav{margin:16px 0;display:grid;grid-template-columns:repeat(6,1fr)}
+      nav button{padding-inline:3px}
+      article{border-left:3px solid var(--accent);padding:0 20px}
+      h2{font-size:20px}
+      p{color:var(--dim);margin:6px 0;max-width:85ch}
+      code{display:block;color:var(--accent);overflow-wrap:anywhere}
+      #description{display:none}
+      @media(max-width:710px){main{margin:12px auto}.controls{gap:5px;padding:8px;flex-wrap:wrap}output{font-size:12px}#play{min-width:70px}button,select{font-size:14px;padding:5px 8px}#seek{flex-basis:100%;order:-1}#samples{gap:5px;margin:12px 0}#samples button{min-width:28px;flex:auto}#samples span{margin:0}#samples span:nth-of-type(1){display:none}#samples span:nth-of-type(2){margin-left:0}nav{grid-template-columns:repeat(3,1fr);margin:10px 0;gap:5px}h2{font-size:18px}article{padding:0 10px;font-size:15px}#description{display:block;color:var(--text)}.controls output{margin-left:auto}}
+    footer{margin-top:22px;font-size:14px;color:var(--dim)}
+      a{color:var(--accent)}
+  </style>
+  <main>
+    <header>
+      <h1 id="title"></h1>
+      <button id="lang"></button>
+    </header>
+    <div id="samples"></div>
+    <div class="player">
+      <canvas
+        id="stage"
+        width="1440"
+        height="780"
+        role="img"
+        aria-describedby="description"
+      ></canvas>
+      <div class="controls">
+        <button id="play"></button><button id="restart">↺</button>
+        <input type="range" min="0" max="30" step=".01" id="seek" value="0" />
+        <output id="clock"></output>
+        <select id="speed">
+          <option value=".5">0.5×</option>
+          <option value="1" selected>1×</option>
+          <option value="1.5">1.5×</option>
+          <option value="2">2×</option>
+        </select>
+      </div>
+    </div>
+    <nav id="jumps"></nav>
+    <article>
+      <h2 id="topic"></h2>
+      <p id="description"></p>
+      <p id="note"></p>
+      <code id="code"></code>
+    </article>
+    <footer>
+      <span id="credit"></span
+      ><a href="https://trinkle23897.github.io/beating-neural-nets/"
+        >Beating Neural Nets with Code</a
+      >
+    </footer>
+  </main>
+  <script>
+    const trace=/*TRACE*/;
+    /*SCRIPT*/
+  </script>
+</html>
