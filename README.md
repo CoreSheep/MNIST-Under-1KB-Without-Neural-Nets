@@ -1,6 +1,8 @@
 # MNIST Under 1KB Without Neural Nets
 
-**98.70% accuracy in 979 bytes of Python.** A single [`f(X)`](models/mnist980_hog.py) classifies a handwritten digit using NumPy and SciPy. Training and inference use no neural networks, pretrained features or gradient descent.
+**98.70% on MNIST in 979 bytes of Python, including the weights.** The [HOG classifier](models/mnist980_hog.py) uses a single `f(X)` function, NumPy and SciPy.
+
+> **No neural networks. No backpropagation. No gradient descent.**
 
 **Inspiration** · Jiayi Weng’s [*Beating Neural Nets with Code*](https://trinkle23897.github.io/beating-neural-nets/) (2026) asks “why not just write code to solve the problem?” This project tries that idea on MNIST with one extra constraint. The code **and** learned weights have to fit in 1,000 bytes. [BibTeX](docs/references.bib)
 
@@ -9,6 +11,48 @@
 ![Without neural nets, the classifier straightens a handwritten nine, extracts directional gradients, pools 288 features, unpacks ternary weights and selects the highest score.](demos/media/hog.gif)
 
 The animation follows test image **#0007**. Download [hog.html](demos/hog.html) and open it locally to pause, scrub, switch digits or inspect two mistakes. The offline replay includes English and Chinese captions.
+
+## Why does `f(X)` call `np.gradient`?
+
+**Image gradients measure how brightness changes across pixels.** This line finds the edges of the strokes in the straightened image.
+
+```python
+gy, gx = np.gradient(image)
+```
+
+For an interior pixel in row $y$ and column $x$, NumPy compares the brightness $I$ of opposite neighbors.
+
+```math
+\boxed{
+\begin{aligned}
+G_y(y,x) &= \frac{I(y+1,x)-I(y-1,x)}{2} \\[6pt]
+G_x(y,x) &= \frac{I(y,x+1)-I(y,x-1)}{2}
+\end{aligned}
+}
+```
+
+In the animation's straightened **9**, look at `image[13, 14]`. The pixel to the left has brightness 0 and the one to the right about 248.86. That gives `gx[13, 14] ≈ (248.86 − 0) / 2 ≈ 124.43`, a sharp increase at the stroke's edge.
+
+**Gradient descent uses derivatives of the loss with respect to the model weights.** The HOG trainer learns its 2,880 weights without computing those derivatives.
+
+1. [Fit the linear classifier](mnist/train/hog.py#L39-L57). Each round of reweighted ridge regression solves a linear system with `np.linalg.solve`.
+2. [Choose ternary weights](mnist/train/hog.py#L60-L85). For each weight, try −1, 0 and 1 while holding the others fixed. Keep a change only if it reduces the loss.
+
+The [CNN baseline](mnist/train/cnn.py) uses backpropagation in a separate experiment and plays no role in training or running the HOG model.
+
+## The prediction in one line
+
+Fixed image-processing rules extract 288 features $h_k(X)$ without a pretrained model. Each digit $d$ gets one score from its row of decoded weights $W$. **The highest score wins.**
+
+```math
+\boxed{f(X) = \underset{d \in \{0,\ldots,9\}}{\operatorname{argmax}} \sum_{k=1}^{288} W_{dk}\,h_k(X)}
+```
+
+```python
+return int(np.argmax(weights @ features.ravel()))
+```
+
+For image **#0007**, the highest score is **87.44** for digit **9**. The runner-up is 4 with 84.97.
 
 ## The complete `f(X)`
 
@@ -30,7 +74,7 @@ def f(X):
     matrix = [[1, 0, 0], [skew, 1, -13.5 * skew]]
     image = affine_transform(X.astype(float), matrix, order=1)
 
-    # Measure changes in brightness along eight directions.
+    # Measure brightness changes between pixels, then project onto eight directions.
     gy, gx = np.gradient(image)
     angles = 0.25j * np.pi * np.arange(8)[:, None, None]
     response = ((gx + 1j * gy) * np.exp(angles)).real.clip(0)
@@ -132,7 +176,7 @@ Weng’s [ImageNet experiment](https://trinkle23897.github.io/beating-neural-net
 
 1. **Straighten the digit.** Estimate horizontal slant from image moments and correct 75% of it with a shear.
 2. **Measure edges.** Project the horizontal and vertical intensity differences onto eight directions. Cube positive responses and pool them with Gaussian weights on a 6 × 6 grid. Normalize across directions to get 8 × 6 × 6 = 288 features.
-3. **Score ten classes.** The [trainer](mnist/train/hog.py) fits a reweighted ridge regression and searches over −1, 0 and 1 for each of the 2,880 coefficients. At inference, a matrix–vector product gives ten scores. The index of the largest score is the prediction.
+3. **Score ten classes.** Multiply the 10 × 288 weight matrix by the feature vector. The index of the largest score is the predicted digit.
 
 Five ternary weights have only 3⁵ = 243 combinations. One byte holds all five. The program decodes the weights as 0, 1 and 2, adding the same constant to every class score and preserving the winner.
 
