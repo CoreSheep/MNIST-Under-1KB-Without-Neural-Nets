@@ -1,20 +1,20 @@
 # MNIST Under 1KB · 不用神经网络识别手写数字
 
-**979 字节的 Python 程序，在 MNIST 官方测试集上达到 98.70%。** 一个 [`f(X)`](results/mnist980_hog.py) 函数用 NumPy 和 SciPy 完成分类。训练和推理全程不使用神经网络、预训练特征或梯度下降。
+**979 字节的 Python 程序，在 MNIST 官方测试集上达到 98.70%。** 一个 [`f(X)`](models/mnist980_hog.py) 函数用 NumPy 和 SciPy 完成分类。训练和推理全程不使用神经网络、预训练特征或梯度下降。
 
-**灵感来源** · 这个项目受 Jiayi Weng 的博客原文 [《Beating Neural Nets with Code》](https://trinkle23897.github.io/beating-neural-nets/) 启发。沿着文章里直接写代码解决分类问题的思路，我们给 MNIST 加了一个限制，推理代码和学到的权重加起来要装进 1,000 字节。[原文 BibTeX](references.bib)
+**灵感来源** · 这个项目受 Jiayi Weng 的博客原文 [《Beating Neural Nets with Code》](https://trinkle23897.github.io/beating-neural-nets/) 启发。沿着文章里直接写代码解决分类问题的思路，我们给 MNIST 加了一个限制，推理代码和学到的权重加起来要装进 1,000 字节。[原文 BibTeX](docs/references.bib)
 
-[English](README.md) · [交互演示](hog.html) · [观看 MP4](assets/hog.zh-CN.mp4) · [测试报告](results/test980.json)
+[English](README.md) · [交互演示](demos/hog.html) · [观看 MP4](demos/media/hog.zh-CN.mp4) · [测试报告](results/test980.json)
 
-![不用神经网络识别手写数字 9。先校正倾斜，再计算方向梯度、汇总 288 个特征、解码三值权重并给十个类别打分。](assets/hog.zh-CN.gif)
+![不用神经网络识别手写数字 9。先校正倾斜，再计算方向梯度、汇总 288 个特征、解码三值权重并给十个类别打分。](demos/media/hog.zh-CN.gif)
 
-动画用 30 秒展示测试集编号 **#0007** 的手写数字「9」如何被识别。下载 [hog.html](hog.html) 后用浏览器打开，可以暂停、调速、跳到任意一步，也可以切换 0 到 9 的样本和两个错例。页面内置中英文说明，可断网使用。
+动画用 30 秒展示测试集编号 **#0007** 的手写数字「9」如何被识别。下载 [hog.html](demos/hog.html) 后用浏览器打开，可以暂停、调速、跳到任意一步，也可以切换 0 到 9 的样本和两个错例。页面内置中英文说明，可断网使用。
 
 ## 完整的 `f(X)` 函数
 
 安装 NumPy 和 SciPy 后，把下面整段代码复制到 Python 文件或 Notebook 即可运行。代码里包含全部 2,880 个权重。输入是 **28 × 28 的 NumPy uint8 数组**，黑底亮字，灰度范围 0–255。返回值是 0 到 9 的 Python 整数。
 
-[979 字节原文件](results/mnist980_hog.py)用 Latin-1 字符保存权重，其中包含不可见字符。为了方便从 GitHub 复制，下面用 Base64 表示同一组权重，并展开了变量名和排版，因此展示代码更长。
+[979 字节原文件](models/mnist980_hog.py)用 Latin-1 字符保存权重，其中包含不可见字符。为了方便从 GitHub 复制，下面用 Base64 表示同一组权重，并展开了变量名和排版，因此展示代码更长。
 
 ```python
 from base64 import b64decode
@@ -116,95 +116,106 @@ python -m pip install -r requirements.txt
 python predict.py --model 980-hog --index 7
 ```
 
-这张图的预测结果是 **9**。首次运行会下载 MNIST 测试集并[校验文件](dataset.py)。要识别自己的图片，可以运行 `python predict.py --model 980-hog --image digit.png`。选一张纯色背景、只写一个数字的图片即可。
+这张图的预测结果是 **9**。首次运行会下载 MNIST 测试集并[校验文件](mnist/dataset.py)。要识别自己的图片，可以运行 `python predict.py --model 980-hog --image digit.png`。选一张纯色背景、只写一个数字的图片即可。
 
 在项目根目录的同一个 Python 会话里，执行完上面的函数代码后，运行下面三行即可复现动画里的数字。
 
 ```python
-from dataset import mnist
+from mnist.dataset import mnist
 images, _ = mnist("test")
 print(f(images[7]))  # 9
 ```
 
 ## 979 字节如何识别数字
 
-Jiayi Weng 在[原文](https://trinkle23897.github.io/beating-neural-nets/)中介绍了用 Fisher 向量提取图像特征、用岭回归完成分类的 ImageNet 实验。我们先在 [MNIST 上复现这条路线](EXPERIMENTS.zh-CN.md)，随后为了压缩体积，改用方向梯度直方图（HOG）和三值权重。
+Jiayi Weng 在[原文](https://trinkle23897.github.io/beating-neural-nets/)中介绍了用 Fisher 向量提取图像特征、用岭回归完成分类的 ImageNet 实验。我们先在 [MNIST 上复现这条路线](docs/experiments.zh-CN.md)，随后为了压缩体积，改用方向梯度直方图（HOG）和三值权重。
 
 1. **校正笔迹。** 用图像二阶矩估计倾斜程度，再将各行水平移动，校正 75% 的倾斜。
 2. **提取边缘。** 计算水平和竖直方向的亮度变化，投影到八个方向。保留正响应，取三次方后在 6 × 6 网格上做高斯加权汇总。按位置归一化后得到 8 × 6 × 6 = 288 个特征。这里的梯度指相邻像素的亮度变化。
-3. **给十个数字打分。** [训练脚本](train980_hog.py)用迭代加权岭回归求出初值，再为 2,880 个系数逐一搜索 −1、0、1 三种取值。推理时将矩阵乘以特征向量，返回最高分对应的数字。
+3. **给十个数字打分。** [训练脚本](mnist/train/hog.py)用迭代加权岭回归求出初值，再为 2,880 个系数逐一搜索 −1、0、1 三种取值。推理时将矩阵乘以特征向量，返回最高分对应的数字。
 
 五个三值权重只有 3⁵ = 243 种组合，一个字节就能存下。程序直接使用解码后的 0、1、2，等价于给十类分数加上同一个常数，最大值的位置不变。
 
-| [mnist980_hog.py](results/mnist980_hog.py) 的组成 | 字节数 |
+| [mnist980_hog.py](models/mnist980_hog.py) 的组成 | 字节数 |
 |---|---:|
 | 编码声明、导入、函数定义、图像处理、解码和打分 | 394 |
 | 2,880 个压缩权重 | 576 |
 | 权重字符串中的额外转义字符 | 9 |
 | **未压缩文件总计** | **979** |
 
-Python 解释器、已安装的库、训练工具和演示文件另计。推理函数不访问外部权重、数据文件或网络。复制时请保留 **Latin-1** 原始编码。查看逻辑可以打开[可读的源码模板](export980.py)。
+Python 解释器、已安装的库、训练工具和演示文件另计。推理函数不访问外部权重、数据文件或网络。复制时请保留 **Latin-1** 原始编码。查看逻辑可以打开[可读的源码模板](mnist/train/export.py)。
 
 ## 无神经网络版的核验与重训
 
 ```bash
-wc -c results/mnist980_hog.py
-python verify980.py --hog-only
-python train980_hog.py
-cmp results/retrained980_hog.py results/mnist980_hog.py
+wc -c models/mnist980_hog.py
+python -m mnist.verify --hog-only
+python -m mnist.train.hog
+cmp models/retrained980_hog.py models/mnist980_hog.py
 ```
 
-[核验脚本](verify980.py)将程序复制到空目录，隔离子进程只接收像素，逐张调用 `f(X)`，主进程用 10,000 张官方测试图的标签计算准确率。训练时用 55,000 张图拟合，另取 5,000 张选型。本机在没有安装 PyTorch 的环境中从头重训，得到了逐字节一致的文件。
+[核验脚本](mnist/verify.py)将程序复制到空目录，隔离子进程只接收像素，逐张调用 `f(X)`，主进程用 10,000 张官方测试图的标签计算准确率。训练时用 55,000 张图拟合，另取 5,000 张选型。本机在没有安装 PyTorch 的环境中从头重训，得到了逐字节一致的文件。
 
 ## 对照实验
 
 | 独立分类器 | 使用神经网络 | 文件大小 | 正确张数 / 10,000 | 准确率 |
 |---|:---:|---:|---:|---:|
-| **[方向梯度直方图](results/mnist980_hog.py)** | **否** | **979 B** | **9,870** | **98.70%** |
-| [频谱版](results/mnist154.py) | 否 | 154 B | 9,257 | 92.57% |
-| [共享卷积核 CNN](results/mnist980.py) | 是 | 978 B | 9,916 | 99.16% |
+| **[方向梯度直方图](models/mnist980_hog.py)** | **否** | **979 B** | **9,870** | **98.70%** |
+| [频谱版](models/mnist154.py) | 否 | 154 B | 9,257 | 92.57% |
+| [共享卷积核 CNN](models/mnist980.py) | 是 | 978 B | 9,916 | 99.16% |
 
-HOG 版错了 130 张，其中有 35 张是数字 9。CNN 版错了 84 张，两版有 34 张共同错例。可在本地打开[错例筛选页面](errors980.html)，也可以下载[逐张预测](results/predictions980.csv)。
+HOG 版错了 130 张，其中有 35 张是数字 9。CNN 版错了 84 张，两版有 34 张共同错例。可在本地打开[错例筛选页面](demos/errors.html)，也可以下载[逐张预测](results/predictions980.csv)。
 
 <details>
 <summary>可选的神经网络对照组 · 978 字节，99.16%</summary>
 
-[卷积版交互演示](inference.html)和[视频](assets/inference.zh-CN.mp4)展示独立的 PyTorch 模型。模型将一组卷积核复用四次，汇总 25 个平移视图的特征。文件由 485 字节代码和 493 字节权重组成。
+[卷积版交互演示](demos/cnn.html)和[视频](demos/media/cnn.zh-CN.mp4)展示独立的 PyTorch 模型。模型将一组卷积核复用四次，汇总 25 个平移视图的特征。文件由 485 字节代码和 493 字节权重组成。
 
-![CNN 对照组以数字 7 为例，展示 25 个平移视图、共享卷积核、池化和打分。](assets/inference.zh-CN.gif)
+![CNN 对照组以数字 7 为例，展示 25 个平移视图、共享卷积核、池化和打分。](demos/media/cnn.zh-CN.gif)
 
-[卷积训练器](train980.py)使用 [Joe Philleo 的 Philleo-993](https://github.com/jphilleo/mnist-golf-1000/tree/b0f1844cb754f9d545d58212ddb498da7beac420) 初始化和蒸馏。公开教师权重可能已见过开发图，首页分数均来自官方测试集。完整重训可能出现参数差异。本机从保留的量化检查点重做最后一层，得到逐字节一致的文件。
+[卷积训练器](mnist/train/cnn.py)使用 [Joe Philleo 的 Philleo-993](https://github.com/jphilleo/mnist-golf-1000/tree/b0f1844cb754f9d545d58212ddb498da7beac420) 初始化和蒸馏。公开教师权重可能已见过开发图，首页分数均来自官方测试集。完整重训可能出现参数差异。本机从保留的量化检查点重做最后一层，得到逐字节一致的文件。
 
 ```bash
 python -m pip install -r requirements-980.txt
-python verify980.py
-python verify154.py
+python -m mnist.verify
+python -m mnist.experiments.verify154
 python -m unittest -v
 ```
 
-详见[训练命令、选型和复核记录](MNIST980.md)。
+详见[训练命令、选型和复核记录](docs/training.zh-CN.md)。
 
 </details>
 
 <details>
 <summary>重新生成动画</summary>
 
-[记录脚本](make_hog_animation.py)读取原函数实际计算的梯度、归一化特征和类别分数。校正过程中的中间画面用来演示一次仿射变换。柱状图每次累加六个特征，最后一帧显示原程序传给 `argmax` 的十个分数。
+[记录脚本](mnist/demos/hog.py)读取原函数实际计算的梯度、归一化特征和类别分数。校正过程中的中间画面用来演示一次仿射变换。柱状图每次累加六个特征，最后一帧显示原程序传给 `argmax` 的十个分数。
 
 ```bash
-python make_hog_animation.py
+python -m mnist.demos.hog
 # 另行导出 GIF 和 MP4 需要支持 libx264 的 FFmpeg
 python -m pip install playwright==1.66.1
 python -m playwright install chromium
-python render_animation.py --model hog
+python -m mnist.demos.render --model hog
 # 可选的 CNN 版需要安装 requirements-980.txt
-python render_animation.py --model cnn
+python -m mnist.demos.render --model cnn
 ```
 
-[HOG 动画](web/hog.js)和 [CNN 动画](web/inference.js)共用一个[离线播放器](web/player.js)。
+[HOG 动画](mnist/demos/web/hog.js)和 [CNN 动画](mnist/demos/web/cnn.js)共用一个[离线播放器](mnist/demos/web/player.js)。
 
 </details>
 
+## 项目结构
+
+| 目录 | 内容 |
+|---|---|
+| [models/](models/) | 可直接调用的 [979 字节分类器](models/mnist980_hog.py)、对照模型和训练检查点 |
+| [mnist/](mnist/) | 数据加载、[训练](mnist/train/)、[核验](mnist/verify.py)、[早期实验](mnist/experiments/)和[演示生成工具](mnist/demos/) |
+| [results/](results/) | 准确率、混淆矩阵与逐张预测 |
+| [demos/](demos/) | 可离线打开的 HTML 演示和中英文动画 |
+| [docs/](docs/) | 实验记录、参考文献与第三方授权 |
+| [tests/](tests/) | 模型、字节预算和动画回归测试 |
+
 ## 致谢
 
-感谢 Jiayi Weng 于 2026 年 12 月 24 日发表的 [《Beating Neural Nets with Code》](https://trinkle23897.github.io/beating-neural-nets/) 带来的启发。[早期实验](EXPERIMENTS.zh-CN.md)还参考了 [Revo3 heuristic learning](https://github.com/DavidLXu/revo3-heuristic-learning)（[授权声明](REVO-LICENSE)）。CNN 对照组改编自 Joe Philleo 的 [Philleo-993](https://github.com/jphilleo/mnist-golf-1000)，见 [MIT 授权声明](PHILLEO-LICENSE)。样本来自 Yann LeCun、Corinna Cortes 和 Christopher Burges 的 [MNIST](https://github.com/cvdfoundation/mnist)。
+感谢 Jiayi Weng 于 2026 年 12 月 24 日发表的 [《Beating Neural Nets with Code》](https://trinkle23897.github.io/beating-neural-nets/) 带来的启发。[早期实验](docs/experiments.zh-CN.md)还参考了 [Revo3 heuristic learning](https://github.com/DavidLXu/revo3-heuristic-learning)（[授权声明](docs/licenses/REVO-LICENSE)）。CNN 对照组改编自 Joe Philleo 的 [Philleo-993](https://github.com/jphilleo/mnist-golf-1000)，见 [MIT 授权声明](docs/licenses/PHILLEO-LICENSE)。样本来自 Yann LeCun、Corinna Cortes 和 Christopher Burges 的 [MNIST](https://github.com/cvdfoundation/mnist)。

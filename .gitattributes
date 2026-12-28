@@ -1,3 +1,4 @@
-# Packed Latin-1 weight literals must round-trip byte for byte.
-results/mnist980*.py binary
-training/*.bin binary
+# The byte budget depends on exact bytes, including line endings and weight literals.
+models/mnist*.py -text
+models/mnist980*.py binary
+models/checkpoints/*.bin binary

@@ -6,10 +6,11 @@ import runpy
 import numpy as np
 from PIL import Image, ImageOps
 
-from dataset import mnist
-from evaluate import OUT, load_model
-from fisher import paired
-from tiny import BUDGETS
+from mnist.dataset import mnist
+from mnist.experiments.evaluate import load_model
+from mnist.experiments.fisher import paired
+from mnist.experiments.tiny import BUDGETS
+from mnist.paths import MODELS
 
 
 def image_input(path):
@@ -44,7 +45,7 @@ def predict(x):
         book, w, bias = load_model(name)
         outputs[name] = int((paired(x[None], book) @ w + bias).argmax())
     for size in BUDGETS:
-        f = runpy.run_path(str(OUT / f"mnist{size}.py"))["f"]
+        f = runpy.run_path(str(MODELS / f"mnist{size}.py"))["f"]
         outputs[f"tiny{size}"] = int(f(x))
     return outputs
 
@@ -70,7 +71,7 @@ if __name__ == "__main__":
         print("Label", labels[args.index])
     if args.model:
         name = "mnist" + args.model.replace("-", "_")
-        classifier = runpy.run_path(str(OUT / (name + ".py")))["f"]
+        classifier = runpy.run_path(str(MODELS / (name + ".py")))["f"]
         print(name, classifier(image))
     else:
         for key, digit in predict(image).items():

@@ -1,20 +1,20 @@
 # MNIST Under 1KB Without Neural Nets
 
-**98.70% accuracy in 979 bytes of Python.** A single [`f(X)`](results/mnist980_hog.py) classifies a handwritten digit using NumPy and SciPy. Training and inference use no neural networks, pretrained features or gradient descent.
+**98.70% accuracy in 979 bytes of Python.** A single [`f(X)`](models/mnist980_hog.py) classifies a handwritten digit using NumPy and SciPy. Training and inference use no neural networks, pretrained features or gradient descent.
 
-**Inspiration** · Jiayi Weng’s [*Beating Neural Nets with Code*](https://trinkle23897.github.io/beating-neural-nets/) (2026) asks “why not just write code to solve the problem?” This project tries that idea on MNIST with one extra constraint. The code **and** learned weights have to fit in 1,000 bytes. [BibTeX](references.bib)
+**Inspiration** · Jiayi Weng’s [*Beating Neural Nets with Code*](https://trinkle23897.github.io/beating-neural-nets/) (2026) asks “why not just write code to solve the problem?” This project tries that idea on MNIST with one extra constraint. The code **and** learned weights have to fit in 1,000 bytes. [BibTeX](docs/references.bib)
 
-[简体中文](README.zh-CN.md) · [Interactive replay](hog.html) · [Watch the MP4](assets/hog.mp4) · [Test report](results/test980.json)
+[简体中文](README.zh-CN.md) · [Interactive replay](demos/hog.html) · [Watch the MP4](demos/media/hog.mp4) · [Test report](results/test980.json)
 
-![Without neural nets, the classifier straightens a handwritten nine, extracts directional gradients, pools 288 features, unpacks ternary weights and selects the highest score.](assets/hog.gif)
+![Without neural nets, the classifier straightens a handwritten nine, extracts directional gradients, pools 288 features, unpacks ternary weights and selects the highest score.](demos/media/hog.gif)
 
-The animation follows test image **#0007**. Download [hog.html](hog.html) and open it locally to pause, scrub, switch digits or inspect two mistakes. The offline replay includes English and Chinese captions.
+The animation follows test image **#0007**. Download [hog.html](demos/hog.html) and open it locally to pause, scrub, switch digits or inspect two mistakes. The offline replay includes English and Chinese captions.
 
 ## The complete `f(X)`
 
 Copy this whole block into a Python file or notebook with NumPy and SciPy installed. It includes all 2,880 weights. Pass a **28 × 28 NumPy uint8 array** with bright strokes on a dark background (0–255). The result is a Python `int` from 0 to 9.
 
-The [979-byte file](results/mnist980_hog.py) stores its weights as raw Latin-1 characters. This readable version uses Base64 so the bytes survive copying from GitHub. The extra formatting and Base64 make this snippet longer.
+The [979-byte file](models/mnist980_hog.py) stores its weights as raw Latin-1 characters. This readable version uses Base64 so the bytes survive copying from GitHub. The extra formatting and Base64 make this snippet longer.
 
 ```python
 from base64 import b64decode
@@ -116,100 +116,111 @@ python -m pip install -r requirements.txt
 python predict.py --model 980-hog --index 7
 ```
 
-The example returns **9**. The first run downloads the official MNIST test split and [verifies its checksums](dataset.py). For a single digit on a plain background, use `python predict.py --model 980-hog --image digit.png`.
+The example returns **9**. The first run downloads the official MNIST test split and [verifies its checksums](mnist/dataset.py). For a single digit on a plain background, use `python predict.py --model 980-hog --image digit.png`.
 
 To run the example from the animation, execute this after the function above in the same Python session from the repository root.
 
 ```python
-from dataset import mnist
+from mnist.dataset import mnist
 images, _ = mnist("test")
 print(f(images[7]))  # 9
 ```
 
 ## How it works
 
-Weng’s [ImageNet experiment](https://trinkle23897.github.io/beating-neural-nets/) paired Fisher vectors with ridge regression. Our [earlier MNIST experiment](EXPERIMENTS.zh-CN.md) followed that approach. To fit the byte budget, the current classifier uses a compact histogram of oriented gradients (HOG) and three possible values for each learned weight.
+Weng’s [ImageNet experiment](https://trinkle23897.github.io/beating-neural-nets/) paired Fisher vectors with ridge regression. Our [earlier MNIST experiment](docs/experiments.zh-CN.md) followed that approach. To fit the byte budget, the current classifier uses a compact histogram of oriented gradients (HOG) and three possible values for each learned weight.
 
 1. **Straighten the digit.** Estimate horizontal slant from image moments and correct 75% of it with a shear.
 2. **Measure edges.** Project the horizontal and vertical intensity differences onto eight directions. Cube positive responses and pool them with Gaussian weights on a 6 × 6 grid. Normalize across directions to get 8 × 6 × 6 = 288 features.
-3. **Score ten classes.** The [trainer](train980_hog.py) fits a reweighted ridge regression and searches over −1, 0 and 1 for each of the 2,880 coefficients. At inference, a matrix–vector product gives ten scores. The index of the largest score is the prediction.
+3. **Score ten classes.** The [trainer](mnist/train/hog.py) fits a reweighted ridge regression and searches over −1, 0 and 1 for each of the 2,880 coefficients. At inference, a matrix–vector product gives ten scores. The index of the largest score is the prediction.
 
 Five ternary weights have only 3⁵ = 243 combinations. One byte holds all five. The program decodes the weights as 0, 1 and 2, adding the same constant to every class score and preserving the winner.
 
-| Inside [mnist980_hog.py](results/mnist980_hog.py) | Bytes |
+| Inside [mnist980_hog.py](models/mnist980_hog.py) | Bytes |
 |---|---:|
 | Encoding declaration, imports, `f(X)`, transforms, decoding and scoring | 394 |
 | 2,880 packed weights | 576 |
 | Extra escape characters in the string literal | 9 |
 | **Raw Python file** | **979** |
 
-The size is measured before compression. Python, installed libraries, training tools and visualizations are outside the file. The function reads no external weights, data files or network resources. Preserve the **Latin-1** bytes when moving the file. The [source template](export980.py) shows the code without the packed string.
+The size is measured before compression. Python, installed libraries, training tools and visualizations are outside the file. The function reads no external weights, data files or network resources. Preserve the **Latin-1** bytes when moving the file. The [source template](mnist/train/export.py) shows the code without the packed string.
 
 ## Verify and retrain without neural nets
 
 ```bash
-wc -c results/mnist980_hog.py
-python verify980.py --hog-only
-python train980_hog.py
-cmp results/retrained980_hog.py results/mnist980_hog.py
+wc -c models/mnist980_hog.py
+python -m mnist.verify --hog-only
+python -m mnist.train.hog
+cmp models/retrained980_hog.py models/mnist980_hog.py
 ```
 
-The [verifier](verify980.py) copies the program into an empty directory. An isolated Python process receives just the pixels. The parent compares all 10,000 predictions with the official test labels. Training used 55,000 images with 5,000 reserved for model selection. Retraining reproduced the shipped bytes on the development machine.
+The [verifier](mnist/verify.py) copies the program into an empty directory. An isolated Python process receives just the pixels. The parent compares all 10,000 predictions with the official test labels. Training used 55,000 images with 5,000 reserved for model selection. Retraining reproduced the shipped bytes on the development machine.
 
 ## Comparison
 
 | Standalone classifier | Neural network | Size | Correct / 10,000 | Accuracy |
 |---|:---:|---:|---:|---:|
-| **[Gradient histograms](results/mnist980_hog.py)** | **No** | **979 B** | **9,870** | **98.70%** |
-| [Spectral classifier](results/mnist154.py) | No | 154 B | 9,257 | 92.57% |
-| [Shared-kernel CNN](results/mnist980.py) | Yes | 978 B | 9,916 | 99.16% |
+| **[Gradient histograms](models/mnist980_hog.py)** | **No** | **979 B** | **9,870** | **98.70%** |
+| [Spectral classifier](models/mnist154.py) | No | 154 B | 9,257 | 92.57% |
+| [Shared-kernel CNN](models/mnist980.py) | Yes | 978 B | 9,916 | 99.16% |
 
-The HOG classifier missed 130 images, including 35 nines. The CNN missed 84 images. Both missed 34 of the same images. Explore the [error gallery](errors980.html) locally or inspect the [per-image predictions](results/predictions980.csv).
+The HOG classifier missed 130 images, including 35 nines. The CNN missed 84 images. Both missed 34 of the same images. Explore the [error gallery](demos/errors.html) locally or inspect the [per-image predictions](results/predictions980.csv).
 
 <details>
 <summary>Optional neural network baseline · 99.16% in 978 bytes</summary>
 
-The [CNN replay](inference.html) and [video](assets/inference.mp4) show the separate PyTorch model. It reuses one convolution kernel for four residual steps and averages features over 25 translated views. The file contains 485 bytes of code and 493 bytes of weights.
+The [CNN replay](demos/cnn.html) and [video](demos/media/cnn.mp4) show the separate PyTorch model. It reuses one convolution kernel for four residual steps and averages features over 25 translated views. The file contains 485 bytes of code and 493 bytes of weights.
 
-![The CNN baseline processes a seven through 25 views, repeated convolutions and ten scores.](assets/inference.gif)
+![The CNN baseline processes a seven through 25 views, repeated convolutions and ten scores.](demos/media/cnn.gif)
 
-The [CNN trainer](train980.py) uses [Joe Philleo’s Philleo-993](https://github.com/jphilleo/mnist-golf-1000/tree/b0f1844cb754f9d545d58212ddb498da7beac420) for initialization and distillation. The public teacher may have seen the development images. All headline scores use the official test split. Full training can vary. Resuming the included quantized checkpoint reproduced the shipped file on the development machine.
+The [CNN trainer](mnist/train/cnn.py) uses [Joe Philleo’s Philleo-993](https://github.com/jphilleo/mnist-golf-1000/tree/b0f1844cb754f9d545d58212ddb498da7beac420) for initialization and distillation. The public teacher may have seen the development images. All headline scores use the official test split. Full training can vary. Resuming the included quantized checkpoint reproduced the shipped file on the development machine.
 
 ```bash
 python -m pip install -r requirements-980.txt
-python verify980.py
-python verify154.py
+python -m mnist.verify
+python -m mnist.experiments.verify154
 python -m unittest -v
 
 # Optional CNN training on Apple silicon
 python -m pip install mlx==0.33.0
-python train980.py --resume-qat
-cmp results/retrained980.py results/mnist980.py
+python -m mnist.train.cnn --resume-qat
+cmp models/retrained980.py models/mnist980.py
 ```
 
-See the [training notes in Chinese](MNIST980.md) for additional results.
+See the [training notes in Chinese](docs/training.zh-CN.md) for additional results.
 
 </details>
 
 <details>
 <summary>Regenerate the animations</summary>
 
-[make_hog_animation.py](make_hog_animation.py) records the gradients, normalized features and scores from the shipped function. Intermediate shears illustrate the single affine transform. The score animation expands the matrix product six terms at a time. Final scores are the original inputs to `argmax`.
+[hog.py](mnist/demos/hog.py) records the gradients, normalized features and scores from the shipped function. Intermediate shears illustrate the single affine transform. The score animation expands the matrix product six terms at a time. Final scores are the original inputs to `argmax`.
 
 ```bash
-python make_hog_animation.py
+python -m mnist.demos.hog
 # GIF and MP4 export requires FFmpeg with libx264 on PATH
 python -m pip install playwright==1.66.1
 python -m playwright install chromium
-python render_animation.py --model hog
+python -m mnist.demos.render --model hog
 # Optional CNN replay requires requirements-980.txt
-python render_animation.py --model cnn
+python -m mnist.demos.render --model cnn
 ```
 
-The [HOG scenes](web/hog.js) and [CNN scenes](web/inference.js) share an [offline player](web/player.js).
+The [HOG scenes](mnist/demos/web/hog.js) and [CNN scenes](mnist/demos/web/cnn.js) share an [offline player](mnist/demos/web/player.js).
 
 </details>
 
+## Repository layout
+
+| Directory | Contents |
+|---|---|
+| [models/](models/) | The [979-byte classifier](models/mnist980_hog.py), baselines and training checkpoints |
+| [mnist/](mnist/) | Data loading, [training](mnist/train/), [verification](mnist/verify.py), [experiments](mnist/experiments/) and [demo builders](mnist/demos/) |
+| [results/](results/) | Accuracy reports, confusion matrices and predictions for each image |
+| [demos/](demos/) | Offline HTML demos, GIFs and videos |
+| [docs/](docs/) | Experiment notes, references and third-party notices |
+| [tests/](tests/) | Model, byte-budget and animation regression tests |
+
 ## Credits
 
-The original inspiration was Jiayi Weng, [*Beating Neural Nets with Code*](https://trinkle23897.github.io/beating-neural-nets/), December 24, 2026. The [earlier experiments](EXPERIMENTS.zh-CN.md) also drew on [Revo3 heuristic learning](https://github.com/DavidLXu/revo3-heuristic-learning) ([notice](REVO-LICENSE)). The CNN adapts [Philleo-993](https://github.com/jphilleo/mnist-golf-1000) by Joe Philleo ([MIT notice](PHILLEO-LICENSE)). Images come from [MNIST](https://github.com/cvdfoundation/mnist) by Yann LeCun, Corinna Cortes and Christopher Burges.
+The original inspiration was Jiayi Weng, [*Beating Neural Nets with Code*](https://trinkle23897.github.io/beating-neural-nets/), December 24, 2026. The [earlier experiments](docs/experiments.zh-CN.md) also drew on [Revo3 heuristic learning](https://github.com/DavidLXu/revo3-heuristic-learning) ([notice](docs/licenses/REVO-LICENSE)). The CNN adapts [Philleo-993](https://github.com/jphilleo/mnist-golf-1000) by Joe Philleo ([MIT notice](docs/licenses/PHILLEO-LICENSE)). Images come from [MNIST](https://github.com/cvdfoundation/mnist) by Yann LeCun, Corinna Cortes and Christopher Burges.

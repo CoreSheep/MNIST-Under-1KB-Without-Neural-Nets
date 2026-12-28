@@ -4,3 +4,5 @@ __pycache__/
 .dev/
 .DS_Store
 .ruff_cache/
+/models/retrained*.py
+/models/new_run*.py
